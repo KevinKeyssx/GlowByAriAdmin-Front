@@ -36,7 +36,7 @@ export const exportBrandsClientSidePdf = (
 
 	doc.setFontSize( 16 );
 	doc.setTextColor( 225, 29, 72 );
-	doc.text( 'Fashion Glow - Catálogo de Marcas y Diseñadores', 24, 30 );
+	doc.text( 'GlowByAri - Catálogo de Marcas y Diseñadores', 24, 30 );
 
 	doc.setFontSize( 9 );
 	doc.setTextColor( 107, 114, 128 );

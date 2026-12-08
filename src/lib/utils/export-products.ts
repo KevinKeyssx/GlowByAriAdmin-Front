@@ -54,7 +54,7 @@ export const exportProductsClientSidePdf = (
 
 	doc.setFontSize( 16 );
 	doc.setTextColor( 225, 29, 72 );
-	doc.text( 'Fashion Glow - Catálogo de Productos (Vista en Pantalla)', 24, 30 );
+	doc.text( 'GlowByAri - Catálogo de Productos (Vista en Pantalla)', 24, 30 );
 
 	doc.setFontSize( 9 );
 	doc.setTextColor( 107, 114, 128 );

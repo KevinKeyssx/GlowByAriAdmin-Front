@@ -45,7 +45,7 @@ export const exportCategoriesClientSidePdf = (
 
 	doc.setFontSize( 16 );
 	doc.setTextColor( 225, 29, 72 );
-	doc.text( 'Fashion Glow - Catálogo de Categorías y Subcategorías', 24, 30 );
+	doc.text( 'GlowByAri - Catálogo de Categorías y Subcategorías', 24, 30 );
 
 	doc.setFontSize( 9 );
 	doc.setTextColor( 107, 114, 128 );
@@ -137,7 +137,7 @@ export const exportSubcategoriesClientSidePdf = (
 
 	doc.setFontSize( 15 );
 	doc.setTextColor( 225, 29, 72 );
-	doc.text( 'Fashion Glow - Catálogo de Subcategorías', 24, 30 );
+	doc.text( 'GlowByAri - Catálogo de Subcategorías', 24, 30 );
 
 	doc.setFontSize( 9 );
 	doc.setTextColor( 107, 114, 128 );
