@@ -33,10 +33,10 @@
 		aria-checked={ checked }
 		{ disabled }
 		onclick={ toggle }
-		class="w-5 h-5 rounded-md border flex items-center justify-center transition-all duration-150 { checked ? 'bg-rose-500 border-rose-500 text-white shadow-sm shadow-rose-400/30' : 'bg-subtle border-border group-hover:border-rose-400' }"
+		class="glow-interactive w-5 h-5 rounded-lg border flex items-center justify-center { checked ? 'glow-pill-active text-white' : 'bg-subtle border-border group-hover:border-rose-400/60 group-hover:shadow-[0_0_10px_rgba(244,114,182,0.2)]' }"
 	>
 		{#if ( checked )}
-			<Check class="w-3.5 h-3.5 stroke-3" />
+			<Check class="w-3.5 h-3.5 stroke-3 drop-shadow-[0_1px_3px_rgba(0,0,0,0.25)]" />
 		{/if}
 	</button>
 

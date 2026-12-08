@@ -71,7 +71,7 @@
 
 {#if ( open )}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-		<div class="relative w-full max-w-md bg-elevated border border-border rounded-3xl p-6 shadow-2xl space-y-6">
+		<div class="glow-surface-panel relative w-full max-w-md bg-elevated border rounded-3xl p-6 space-y-6">
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="flex items-center gap-3">
@@ -102,12 +102,13 @@
 						<button
 							type="button"
 							onclick={ () => ( format = 'excel' ) }
-							class="flex items-center gap-3 p-3.5 rounded-2xl border transition-all text-left { format === 'excel' ? 'border-rose-500 bg-rose-500/5 text-primary' : 'border-border bg-subtle text-secondary hover:border-border/80' }"
+							class="glow-interactive group flex items-center gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { format === 'excel' ? 'border-emerald-400/60 bg-emerald-500/12 text-primary shadow-[0_0_16px_rgba(16,185,129,0.18)]' : 'glow-pill-soft-hover border-border bg-subtle text-secondary' }"
 						>
-							<div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+							<span aria-hidden="true" class="glow-shimmer"></span>
+							<div class="glow-icon-box relative z-10 w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0">
 								<FileSpreadsheet class="w-4 h-4" />
 							</div>
-							<div>
+							<div class="relative z-10">
 								<span class="block text-xs font-bold text-primary">Excel</span>
 								<span class="block text-[10px] text-secondary">Hoja de cálculo (.xlsx)</span>
 							</div>
@@ -116,14 +117,15 @@
 						<button
 							type="button"
 							onclick={ () => ( format = 'pdf' ) }
-							class="flex items-center gap-3 p-3.5 rounded-2xl border transition-all text-left { format === 'pdf' ? 'border-rose-500 bg-rose-500/5 text-primary' : 'border-border bg-subtle text-secondary hover:border-border/80' }"
+							class="glow-interactive group flex items-center gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { format === 'pdf' ? 'glow-pill-active text-white' : 'glow-pill-soft-hover border-border bg-subtle text-secondary' }"
 						>
-							<div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0">
+							<span aria-hidden="true" class="glow-shimmer"></span>
+							<div class="glow-icon-box relative z-10 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 { format === 'pdf' ? 'glow-icon-box-active bg-white/20 border border-amber-200/60 text-white' : 'glow-icon-box-inactive bg-rose-500/10 border border-rose-400/25 text-rose-500' }">
 								<FileText class="w-4 h-4" />
 							</div>
-							<div>
-								<span class="block text-xs font-bold text-primary">PDF</span>
-								<span class="block text-[10px] text-secondary">Documento formal (.pdf)</span>
+							<div class="relative z-10">
+								<span class="block text-xs font-bold { format === 'pdf' ? 'text-white' : 'text-primary' }">PDF</span>
+								<span class="block text-[10px] { format === 'pdf' ? 'text-white/85' : 'text-secondary' }">Documento formal (.pdf)</span>
 							</div>
 						</button>
 					</div>
@@ -133,7 +135,7 @@
 				<div class="space-y-2">
 					<span class="block text-xs font-semibold text-primary">Origen de los Datos</span>
 					<div class="space-y-2">
-						<label class="flex items-start gap-3 p-3.5 rounded-2xl border border-border bg-subtle cursor-pointer hover:border-rose-500/30 transition-all { source === 'client' ? 'border-rose-500/50 bg-rose-500/5' : '' }">
+						<label class="glow-interactive glow-pill-soft-hover flex items-start gap-3 p-3.5 rounded-2xl border bg-subtle cursor-pointer { source === 'client' ? 'border-rose-400/60 bg-rose-500/10 shadow-[0_0_14px_rgba(244,114,182,0.16)]' : 'border-border' }">
 							<input
 								type="radio"
 								name="export-source"
@@ -154,7 +156,7 @@
 							</div>
 						</label>
 
-						<label class="flex items-start gap-3 p-3.5 rounded-2xl border border-border bg-subtle cursor-pointer hover:border-rose-500/30 transition-all { source === 'server' ? 'border-rose-500/50 bg-rose-500/5' : '' }">
+						<label class="glow-interactive glow-pill-soft-hover flex items-start gap-3 p-3.5 rounded-2xl border bg-subtle cursor-pointer { source === 'server' ? 'border-rose-400/60 bg-rose-500/10 shadow-[0_0_14px_rgba(244,114,182,0.16)]' : 'border-border' }">
 							<input
 								type="radio"
 								name="export-source"

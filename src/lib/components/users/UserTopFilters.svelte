@@ -109,7 +109,7 @@
 	<Search class="w-4 h-4 text-muted-text" />
 {/snippet}
 
-<div class="bg-subtle border border-border rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+<div class="glow-surface-panel bg-subtle border rounded-3xl p-4 sm:p-5 space-y-4">
 	<!-- Top horizontal filter bar -->
 	<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
 		<!-- Search Field (Expanded) -->

@@ -242,7 +242,7 @@
 	};
 </script>
 
-<aside class="w-full bg-subtle border border-border rounded-3xl p-5 space-y-6 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto custom-scrollbar">
+<aside class="glow-surface-panel w-full bg-subtle border rounded-3xl p-5 space-y-6 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto custom-scrollbar">
 	<!-- Header -->
 	<div class="flex items-center justify-between pb-4 border-b border-border">
 		<div class="flex items-center gap-2">
@@ -436,12 +436,13 @@
 										<button
 											type="button"
 											onclick={ () => handleAttributeToggle( def.slug, opt.filterSlug ) }
-											class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-all cursor-pointer { isChosen ? 'bg-rose-500 text-white border-rose-500 shadow-xs' : 'bg-subtle text-secondary border-border hover:border-rose-400 hover:text-primary' }"
+											class="glow-interactive inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium border cursor-pointer { isChosen ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-subtle text-secondary border-border hover:text-primary' }"
 										>
+											<span aria-hidden="true" class="glow-shimmer"></span>
 											{#if ( isChosen )}
-												<Check class="w-2.5 h-2.5" />
+												<Check class="relative z-10 w-2.5 h-2.5" />
 											{/if}
-											<span>{ opt.displayValue }</span>
+											<span class="relative z-10">{ opt.displayValue }</span>
 										</button>
 									{/each}
 								</div>

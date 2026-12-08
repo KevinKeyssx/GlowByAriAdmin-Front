@@ -259,14 +259,15 @@
 							<button
 								type="button"
 								onclick={ () => handleToggleSuggestion( word ) }
-								class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer { isActive ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' : 'bg-subtle text-secondary border-border hover:border-rose-400 hover:text-primary' }"
+								class="glow-interactive inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer { isActive ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-subtle text-secondary border-border hover:text-primary' }"
 							>
+								<span aria-hidden="true" class="glow-shimmer"></span>
 								{#if ( isActive )}
-									<Check class="w-3 h-3" />
+									<Check class="relative z-10 w-3 h-3" />
 								{:else}
-									<Plus class="w-3 h-3 opacity-60" />
+									<Plus class="relative z-10 w-3 h-3 opacity-60" />
 								{/if}
-								<span>{ word }</span>
+								<span class="relative z-10">{ word }</span>
 							</button>
 						{/each}
 					</div>

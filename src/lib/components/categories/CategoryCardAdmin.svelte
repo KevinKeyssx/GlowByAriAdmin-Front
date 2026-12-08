@@ -35,12 +35,12 @@
 	);
 </script>
 
-<div class="flex flex-col bg-subtle border border-border rounded-3xl overflow-hidden hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg group">
+<div class="glow-card flex flex-col bg-subtle border border-border rounded-3xl shadow-sm group">
 	<!-- Card Header with Boxes Icon -->
-	<div class="p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
+	<div class="relative z-10 p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-3">
-				<div class="w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner group-hover:scale-105 transition-transform">
+				<div class="glow-icon-box glow-icon-box-inactive w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner">
 					<Boxes class="w-5 h-5" />
 				</div>
 				<div>

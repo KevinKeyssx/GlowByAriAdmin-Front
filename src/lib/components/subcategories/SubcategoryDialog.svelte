@@ -169,7 +169,7 @@
 
 {#if ( open )}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-		<div class="relative w-full max-w-md bg-elevated border border-border rounded-3xl p-6 shadow-2xl space-y-6">
+						<div class="glow-surface-panel relative w-full max-w-md bg-elevated border rounded-3xl p-6 space-y-6">
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="flex items-center gap-2.5">
@@ -288,12 +288,13 @@
 								<button
 									type="button"
 									onclick={ () => toggleSizeId( sizeItem.id ) }
-									class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer { isChosen ? 'bg-rose-500 text-white border-rose-500' : 'bg-elevated text-secondary border-border hover:border-rose-400' }"
+									class="glow-interactive inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer { isChosen ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-elevated text-secondary border-border hover:text-primary' }"
 								>
+									<span aria-hidden="true" class="glow-shimmer"></span>
 									{#if ( isChosen )}
-										<Check class="w-3 h-3" />
+										<Check class="relative z-10 w-3 h-3" />
 									{/if}
-									<span>{ sizeItem.name }</span>
+									<span class="relative z-10">{ sizeItem.name }</span>
 								</button>
 							{/each}
 						</div>

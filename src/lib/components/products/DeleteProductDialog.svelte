@@ -49,7 +49,7 @@
 
 		<!-- Modal Container -->
 		<div
-			class="relative w-full max-w-md p-6 sm:p-8 rounded-3xl bg-subtle border border-border shadow-2xl space-y-6 z-10"
+			class="glow-surface-panel relative w-full max-w-md p-6 sm:p-8 rounded-3xl bg-subtle border space-y-6 z-10"
 		>
 			<!-- Close Button -->
 			<button

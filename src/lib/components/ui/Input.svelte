@@ -47,7 +47,7 @@
 			{ id }
 			bind:this={ inputRef }
 			bind:value
-			class="w-full h-10.5 bg-elevated text-primary border border-border rounded-2xl py-2.5 text-sm leading-5 transition-all duration-200 placeholder:text-muted-text focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400/20 disabled:opacity-50 disabled:cursor-not-allowed { icon ? 'pl-10' : 'pl-4' } { suffix ? 'pr-10' : 'pr-4' } { error ? 'border-rose-600! ring-rose-600/20!' : '' } { className }"
+			class="glow-field w-full h-10.5 bg-elevated text-primary border border-border rounded-2xl py-2.5 text-sm leading-5 placeholder:text-muted-text disabled:opacity-50 disabled:cursor-not-allowed { icon ? 'pl-10' : 'pl-4' } { suffix ? 'pr-10' : 'pr-4' } { error ? 'glow-field-error' : '' } { className }"
 			{ ...rest }
 		/>
 

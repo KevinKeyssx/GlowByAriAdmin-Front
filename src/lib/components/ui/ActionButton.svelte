@@ -57,24 +57,24 @@
 	const editVariantClasses = $derived.by<string>( (): string => {
 		switch ( variant ) {
 			case 'overlay':
-				return 'bg-black/60 hover:bg-rose-500 text-white shadow-lg backdrop-blur-md border border-white/10 active:scale-95';
+				return 'bg-black/60 hover:bg-linear-to-br hover:from-rose-500 hover:to-pink-400 text-white shadow-lg backdrop-blur-md border border-white/15 hover:border-gold-400/60 hover:shadow-[0_0_16px_rgba(244,114,182,0.5)]';
 			case 'inline':
-				return 'text-secondary hover:text-rose-500 hover:bg-rose-500/10 transition-colors';
+				return 'glow-pill-soft-hover border border-transparent text-secondary hover:text-rose-500';
 			case 'default':
 			default:
-				return 'bg-elevated hover:bg-rose-500/10 text-secondary hover:text-rose-500 border border-border hover:border-rose-500/30 shadow-sm transition-all active:scale-95';
+				return 'glow-pill-soft-hover bg-elevated text-secondary hover:text-rose-500 border border-border shadow-sm';
 		}
 	});
 
 	const deleteVariantClasses = $derived.by<string>( (): string => {
 		switch ( variant ) {
 			case 'overlay':
-				return 'bg-black/60 hover:bg-rose-600 text-white shadow-lg backdrop-blur-md border border-white/10 active:scale-95';
+				return 'bg-black/60 hover:bg-linear-to-br hover:from-rose-600 hover:to-rose-500 text-white shadow-lg backdrop-blur-md border border-white/15 hover:border-rose-300/50 hover:shadow-[0_0_16px_rgba(225,29,72,0.5)]';
 			case 'inline':
-				return 'text-secondary hover:text-rose-600 hover:bg-rose-500/10 transition-colors';
+				return 'glow-pill-soft-hover border border-transparent text-secondary hover:text-rose-600';
 			case 'default':
 			default:
-				return 'bg-elevated hover:bg-rose-500/10 text-secondary hover:text-rose-500 border border-border hover:border-rose-500/30 shadow-sm transition-all active:scale-95';
+				return 'glow-pill-soft-hover bg-elevated text-secondary hover:text-rose-600 border border-border shadow-sm';
 		}
 	});
 </script>
@@ -88,9 +88,15 @@
 				onclick={ onEdit }
 				disabled={ isEditDisabled }
 				aria-label={ editTooltip }
-				class="inline-flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent { sizeClasses } { editVariantClasses }"
+				class="glow-interactive group inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent { sizeClasses } { editVariantClasses }"
 			>
-				<Edit2 class={ iconSizeClasses } />
+				<span
+					aria-hidden="true"
+					class="glow-shimmer"
+				></span>
+				<span class="glow-icon-box relative z-10 inline-flex items-center justify-center">
+					<Edit2 class={ iconSizeClasses } />
+				</span>
 			</button>
 		</Tooltip>
 	{/if}
@@ -103,9 +109,15 @@
 				onclick={ onDelete }
 				disabled={ isDeleteDisabled }
 				aria-label={ deleteTooltip }
-				class="inline-flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent { sizeClasses } { deleteVariantClasses }"
+				class="glow-interactive group inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent { sizeClasses } { deleteVariantClasses }"
 			>
-				<Trash2 class={ iconSizeClasses } />
+				<span
+					aria-hidden="true"
+					class="glow-shimmer"
+				></span>
+				<span class="glow-icon-box relative z-10 inline-flex items-center justify-center">
+					<Trash2 class={ iconSizeClasses } />
+				</span>
 			</button>
 		</Tooltip>
 	{/if}

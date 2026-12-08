@@ -912,11 +912,12 @@
 						<div class="flex flex-wrap gap-2">
 							{#each sortedAllowedSizes as sizeObj ( sizeObj.id )}
 								{@const active = genSelectedSizeIds.includes( sizeObj.id )}
-								<div class="inline-flex items-center rounded-xl border transition-all overflow-hidden { active ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/30' : 'bg-elevated text-secondary border-border hover:border-rose-400' }">
+								<div class="glow-interactive inline-flex items-center rounded-xl border overflow-hidden { active ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-elevated text-secondary border-border' }">
+									<span aria-hidden="true" class="glow-shimmer"></span>
 									<button
 										type="button"
 										onclick={ () => toggleGeneratorSize( sizeObj.id ) }
-										class="px-3.5 py-1.5 text-xs font-semibold cursor-pointer { active ? 'text-white' : 'text-secondary hover:text-primary' }"
+										class="relative z-10 px-3.5 py-1.5 text-xs font-semibold cursor-pointer { active ? 'text-white' : 'text-secondary hover:text-primary' }"
 									>
 										{ sizeObj.name }
 									</button>
@@ -925,7 +926,7 @@
 											<button
 												type="button"
 												onclick={ () => handleOpenEditSize( sizeObj ) }
-												class="px-1.5 py-1.5 border-l transition-colors cursor-pointer { active ? 'border-white/20 text-white/80 hover:text-white' : 'border-border text-muted-text hover:text-gold-500' }"
+												class="relative z-10 px-1.5 py-1.5 border-l transition-colors cursor-pointer { active ? 'border-white/25 text-white/85 hover:text-white' : 'border-border text-muted-text hover:text-gold-500' }"
 												aria-label="Editar talla { sizeObj.name }"
 											>
 												<Edit2 class="w-3 h-3" />
@@ -1171,7 +1172,7 @@
 												type="text"
 												value={ variant.sku }
 												oninput={ ( e: Event ) => updateDraftField( variant.localId, { sku: ( e.target as HTMLInputElement ).value } ) }
-												class="w-full px-3 py-2 rounded-xl bg-elevated border border-border focus:border-rose-400 focus:outline-none text-xs font-mono text-primary"
+												class="glow-field w-full px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-mono text-primary"
 											/>
 										</div>
 
@@ -1442,7 +1443,7 @@
 												<input
 													type="text"
 													bind:value={ buf.sku }
-													class="w-full px-3 py-2 rounded-xl bg-elevated border border-border focus:border-rose-400 focus:outline-none text-xs font-mono text-primary"
+													class="glow-field w-full px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-mono text-primary"
 												/>
 											</div>
 
@@ -1485,7 +1486,7 @@
 															type="button"
 															disabled={ !isDirty || isSavingThis }
 															onclick={ () => handleSaveLiveVariant( variant ) }
-															class="w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed { isDirty ? 'bg-rose-500 text-white border-rose-500 shadow-md' : 'bg-elevated text-secondary border-border' }"
+															class="glow-interactive w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed { isDirty ? 'glow-pill-active text-white' : 'bg-elevated text-secondary border-border' }"
 															aria-label="Guardar variante"
 														>
 															{#if ( isSavingThis )}

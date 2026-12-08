@@ -29,11 +29,11 @@
 	}: Props = $props();
 </script>
 
-<div class="flex flex-col justify-between p-6 bg-subtle border border-border rounded-3xl hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg space-y-6 group">
+<div class="glow-card flex flex-col justify-between p-6 bg-subtle border border-border rounded-3xl shadow-sm space-y-6 group">
 	<!-- Top Area -->
-	<div class="space-y-4">
+	<div class="relative z-10 space-y-4">
 		<div class="flex items-center justify-between">
-			<div class="w-12 h-12 rounded-2xl bg-elevated border border-border flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+			<div class="glow-icon-box glow-icon-box-inactive w-12 h-12 rounded-2xl bg-elevated border border-border flex items-center justify-center">
 				<IconComponent class="w-6 h-6" />
 			</div>
 
@@ -43,7 +43,7 @@
 		</div>
 
 		<div class="space-y-1.5">
-			<h3 class="font-display font-bold text-lg text-gold-500">
+			<h3 class="font-display font-bold text-lg text-gold-500 group-hover:text-rose-500 transition-colors">
 				{ title }
 			</h3>
 			<p class="text-xs text-secondary leading-relaxed">
@@ -53,7 +53,7 @@
 	</div>
 
 	<!-- Action Button -->
-	<div class="pt-4 border-t border-border/60">
+	<div class="relative z-10 pt-4 border-t border-border/60">
 		<Button
 			variant="primary"
 			size="md"

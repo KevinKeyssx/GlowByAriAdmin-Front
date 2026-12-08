@@ -23,13 +23,13 @@
 	const familyLabel   = $derived<string>( COLOR_FAMILY_LABELS[ color.colorFamily ] || color.colorFamily );
 </script>
 
-<div class="flex flex-col bg-subtle border border-border rounded-3xl overflow-hidden hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg group">
+<div class="glow-card flex flex-col bg-subtle border border-border rounded-3xl shadow-sm group">
 	<!-- Card Header -->
-	<div class="p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
+	<div class="relative z-10 p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-3 min-w-0">
 				<span
-					class="w-10 h-10 rounded-2xl border border-white/20 shadow-inner shrink-0 group-hover:scale-105 transition-transform"
+					class="glow-icon-box w-10 h-10 rounded-2xl border border-white/25 shadow-inner shrink-0"
 					style="background-color: { color.hex };"
 				></span>
 

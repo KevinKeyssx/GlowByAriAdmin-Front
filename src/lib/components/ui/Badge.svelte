@@ -24,12 +24,12 @@
 	};
 
 	const variantStyles: Record<'rose' | 'gold' | 'outline' | 'neutral' | 'success' | 'danger', string> = {
-		rose    : 'bg-rose-500/15 text-rose-500 border border-rose-500/30',
-		gold    : 'bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/30',
-		outline : 'border border-border text-secondary',
-		neutral : 'bg-elevated text-secondary border border-border',
-		success : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
-		danger  : 'bg-rose-600/15 text-rose-600 dark:text-rose-400 border border-rose-600/30',
+		rose    : 'bg-linear-to-r from-rose-500/15 to-pink-400/15 text-rose-500 dark:text-rose-400 border border-rose-400/35 shadow-[0_0_12px_rgba(244,114,182,0.16)]',
+		gold    : 'bg-linear-to-r from-gold-500/15 to-amber-400/15 text-gold-600 dark:text-gold-400 border border-gold-400/40 shadow-[0_0_12px_rgba(212,175,55,0.16)]',
+		outline : 'border border-border/90 text-secondary bg-subtle/50',
+		neutral : 'bg-elevated/90 text-secondary border border-border/80',
+		success : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/35 shadow-[0_0_10px_rgba(16,185,129,0.14)]',
+		danger  : 'bg-rose-600/15 text-rose-600 dark:text-rose-400 border border-rose-600/35 shadow-[0_0_10px_rgba(225,29,72,0.14)]',
 	};
 </script>
 

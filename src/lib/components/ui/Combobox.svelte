@@ -149,21 +149,21 @@
 				oninput={ handleInput }
 				onfocus={ handleInputFocus }
 				onclick={ handleInputClick }
-				class="w-full h-10.5 pl-9.5 pr-10 py-2.5 text-sm leading-5 rounded-2xl bg-elevated border border-border text-primary transition-all duration-200 placeholder:text-muted-text hover:border-border-hover focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400/20 disabled:opacity-50 disabled:cursor-not-allowed { inputClass }"
+				class="glow-field w-full h-10.5 pl-9.5 pr-10 py-2.5 text-sm leading-5 rounded-2xl bg-elevated border border-border text-primary placeholder:text-muted-text disabled:opacity-50 disabled:cursor-not-allowed { inputClass }"
 			/>
 
 			<Combobox.Trigger
 				{ disabled }
-				class="group absolute right-0 top-0 bottom-0 px-3.5 flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+				class="group absolute right-0 top-0 bottom-0 px-3.5 flex items-center justify-center text-secondary hover:text-rose-500 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 				aria-label="Abrir opciones"
 			>
-				<ChevronDown class="w-4 h-4 transition-transform duration-200 { open ? 'rotate-180' : '' }" />
+				<ChevronDown class="w-4 h-4 transition-transform duration-200 { open ? 'rotate-180 text-rose-500' : '' }" />
 			</Combobox.Trigger>
 		</div>
 
 		<Combobox.Portal>
 			<Combobox.Content
-				class="z-50 w-(--bits-combobox-anchor-width) min-w-40 max-h-64 overflow-hidden bg-elevated/95 backdrop-blur-md border border-border rounded-2xl shadow-2xl p-1 animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 { contentClass }"
+				class="glow-surface-panel z-50 w-(--bits-combobox-anchor-width) min-w-40 max-h-64 overflow-hidden bg-elevated/95 backdrop-blur-md border rounded-2xl p-1 animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 { contentClass }"
 				sideOffset={ 6 }
 			>
 				<Combobox.Viewport class="p-1 max-h-60 overflow-y-auto space-y-0.5">
@@ -177,7 +177,7 @@
 								value={ item.value }
 								label={ item.label }
 								disabled={ item.disabled }
-								class="relative flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-xl text-primary cursor-pointer select-none outline-none transition-colors hover:bg-rose-500/10 hover:text-rose-500 data-highlighted:bg-rose-500/10 data-highlighted:text-rose-500 data-selected:font-semibold data-disabled:opacity-40 data-disabled:pointer-events-none"
+								class="glow-interactive relative flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-xl border border-transparent text-primary cursor-pointer select-none outline-none hover:bg-rose-500/12 hover:text-rose-500 data-highlighted:bg-rose-500/12 data-highlighted:text-rose-500 data-selected:bg-linear-to-r data-selected:from-rose-500/18 data-selected:to-gold-500/12 data-selected:border-rose-400/30 data-selected:text-rose-500 dark:data-selected:text-rose-400 data-selected:font-semibold data-disabled:opacity-40 data-disabled:pointer-events-none"
 							>
 								{#snippet children({ selected })}
 									<div class="flex items-center gap-2 truncate">
@@ -188,7 +188,7 @@
 										<span class="truncate">{ item.label }</span>
 									</div>
 									{#if ( selected )}
-										<Check class="w-3.5 h-3.5 text-rose-500 shrink-0 ml-2" />
+										<Check class="w-3.5 h-3.5 text-rose-500 drop-shadow-[0_0_6px_rgba(244,114,182,0.65)] shrink-0 ml-2" />
 									{/if}
 								{/snippet}
 							</Combobox.Item>

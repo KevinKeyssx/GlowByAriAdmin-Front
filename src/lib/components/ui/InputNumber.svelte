@@ -192,7 +192,7 @@
 	{/if}
 
 	<div
-		class="group flex items-stretch w-full overflow-hidden bg-elevated border border-border transition-all duration-200 focus-within:border-rose-400 focus-within:ring-1 focus-within:ring-rose-400/20 { containerSizeClasses } { disabled ? 'opacity-50 cursor-not-allowed' : '' } { error ? 'border-rose-600! ring-rose-600/20!' : '' }"
+		class="glow-field group flex items-stretch w-full overflow-hidden bg-elevated border border-border { containerSizeClasses } { disabled ? 'opacity-50 cursor-not-allowed' : '' } { error ? 'glow-field-error' : '' }"
 	>
 		<button
 			type="button"

@@ -117,7 +117,7 @@
 
 {#if ( open )}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-		<div class="relative w-full max-w-lg bg-elevated border border-border rounded-3xl p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+		<div class="glow-surface-panel relative w-full max-w-lg bg-elevated border rounded-3xl p-6 space-y-6 max-h-[90vh] overflow-y-auto">
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="flex items-center gap-3">
@@ -167,7 +167,7 @@
 					<Input
 						id="user-email"
 						type="email"
-						placeholder="usuario@fashionglow.cl"
+						placeholder="usuario@glowbyari.cl"
 						bind:value={ email }
 						disabled={ isEditing }
 						required

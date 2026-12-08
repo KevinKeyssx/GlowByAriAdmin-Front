@@ -294,7 +294,7 @@
 </script>
 
 <article
-	class="group relative flex flex-col bg-subtle border border-border/80 hover:border-rose-400/50 rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/10 hover:-translate-y-1 { className }"
+	class="glow-card group flex flex-col bg-subtle border border-border/80 rounded-3xl { className }"
 >
 	<!-- Card Image Section -->
 	<div class="relative aspect-3/4 w-full overflow-hidden bg-elevated block">
@@ -354,9 +354,11 @@
 
 			{#if ( product.isFeatured )}
 				<span
-					class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-rose-500 text-white shadow-md shadow-rose-500/30 glow-rose flex items-center gap-1 pointer-events-none"
+					class="glow-pill-active px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full border text-white flex items-center gap-1 pointer-events-none"
 				>
-					<Sparkles class="w-2.5 h-2.5" />
+					<span class="glow-sparkle inline-flex items-center justify-center text-amber-200">
+						<Sparkles class="w-2.5 h-2.5" />
+					</span>
 					Glow
 				</span>
 			{/if}
@@ -408,7 +410,7 @@
 							<button
 								type="button"
 								onclick={ () => selectSize( vSizeName ) }
-								class="w-7 h-7 min-w-7 rounded-full flex items-center justify-center text-[10px] font-bold font-mono shrink-0 select-none shadow-md backdrop-blur-sm transition-all duration-150 cursor-pointer { v.stock > 0 ? ( resolvedSize === vSizeName ? 'bg-rose-500 text-white ring-2 ring-white scale-110 shadow-rose-500/50' : 'bg-black/85 text-white hover:scale-110 hover:bg-black' ) : ( resolvedSize === vSizeName ? 'bg-black/75 text-rose-400 ring-2 ring-rose-500/80 line-through scale-105' : 'bg-black/45 text-white/40 line-through hover:bg-black/60' ) }"
+								class="w-7 h-7 min-w-7 rounded-full flex items-center justify-center text-[10px] font-bold font-mono shrink-0 select-none shadow-md backdrop-blur-sm transition-all duration-200 cursor-pointer { v.stock > 0 ? ( resolvedSize === vSizeName ? 'glow-pill-active text-white ring-2 ring-amber-200/80 scale-110' : 'bg-black/85 text-white hover:scale-110 hover:bg-black hover:border hover:border-rose-400/50' ) : ( resolvedSize === vSizeName ? 'bg-black/75 text-rose-400 ring-2 ring-rose-500/80 line-through scale-105' : 'bg-black/45 text-white/40 line-through hover:bg-black/60' ) }"
 							>
 								{ vSizeName }
 							</button>
@@ -455,7 +457,7 @@
 								onclick={ () => selectColor( group.colorId ) }
 								onmouseenter={ () => selectColor( group.colorId ) }
 								aria-label={ group.colorName }
-								class="w-4 h-4 rounded-full border shrink-0 transition-all duration-150 cursor-pointer { isSelected ? 'ring-2 ring-rose-400 ring-offset-2 ring-offset-subtle scale-110' : ( group.hasImage ? 'border-border/80 hover:scale-110' : 'border-dashed border-amber-400 opacity-85 hover:scale-110' ) }"
+								class="w-4 h-4 rounded-full border shrink-0 transition-all duration-200 cursor-pointer { isSelected ? 'ring-2 ring-rose-400 ring-offset-2 ring-offset-subtle scale-110 shadow-[0_0_10px_rgba(244,114,182,0.55)]' : ( group.hasImage ? 'border-border/80 hover:scale-110' : 'border-dashed border-amber-400 opacity-85 hover:scale-110' ) }"
 								style="background-color: { group.colorHex };"
 							></button>
 						</Tooltip>

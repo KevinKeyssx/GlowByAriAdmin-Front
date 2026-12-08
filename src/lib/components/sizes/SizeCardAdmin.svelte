@@ -24,15 +24,15 @@
 	const subcategories = $derived( size.subcategories ?? [] );
 </script>
 
-<div class="flex flex-col justify-between bg-subtle border border-border rounded-3xl p-5 hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg space-y-4 group">
-	<div class="space-y-3">
+<div class="glow-card flex flex-col justify-between bg-subtle border border-border rounded-3xl p-5 shadow-sm space-y-4 group">
+	<div class="relative z-10 space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-2.5 min-w-0">
-				<div class="w-9 h-9 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+				<div class="glow-icon-box glow-icon-box-inactive w-9 h-9 rounded-2xl bg-rose-500/10 border border-rose-400/20 text-rose-500 flex items-center justify-center shrink-0">
 					<Ruler class="w-4 h-4" />
 				</div>
 				<div class="min-w-0">
-					<h4 class="font-display font-bold text-base text-gold-500 truncate">
+					<h4 class="font-display font-bold text-base text-gold-500 group-hover:text-rose-500 transition-colors truncate">
 						{ size.name }
 					</h4>
 					<span class="inline-flex items-center gap-1 text-[11px] font-mono text-secondary">

@@ -58,17 +58,17 @@
 	});
 </script>
 
-<div class="flex flex-col bg-subtle border border-border rounded-3xl overflow-hidden hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg group">
+<div class="glow-card flex flex-col bg-subtle border border-border rounded-3xl shadow-sm group">
 	<!-- Card Header without image -->
-	<div class="p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
+	<div class="relative z-10 p-5 pb-4 bg-elevated/40 border-b border-border space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
-				<div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner">
+				<div class="glow-icon-box glow-icon-box-inactive w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner">
 					<Sliders class="w-4 h-4" />
 				</div>
 
                 <div>
-					<h3 class="font-display font-bold text-gold-500 truncate max-w-45">
+					<h3 class="font-display font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate max-w-45">
 						{ attribute.name }
 					</h3>
 

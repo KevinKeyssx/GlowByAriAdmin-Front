@@ -16,12 +16,12 @@
 	let {
 		text,
 		children,
-		side = 'top',
-		align = 'center',
-		delayDuration = 200,
-		disabled = false,
-		class: className = '',
-		contentClass = '',
+		side                = 'top',
+		align               = 'center',
+		delayDuration       = 200,
+		disabled            = false,
+		class: className    = '',
+		contentClass        = '',
 	}: Props = $props();
 </script>
 
@@ -39,9 +39,9 @@
 				{side}
 				{align}
 				sideOffset={ 6 }
-				class="z-50 px-2.5 py-1 text-xs font-medium text-primary bg-elevated/95 backdrop-blur-md border border-border rounded-xl shadow-xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 pointer-events-none { contentClass }"
+				class="glow-surface-panel z-50 px-2.5 py-1 text-xs font-medium text-primary bg-elevated/95 backdrop-blur-md border rounded-xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 pointer-events-none { contentClass }"
 			>
-				<Tooltip.Arrow class="border-t border-l border-border bg-elevated" />
+				<Tooltip.Arrow class="border-t border-l border-rose-400/30 bg-elevated" />
 				<span>{ text }</span>
 			</Tooltip.Content>
 		</Tooltip.Portal>

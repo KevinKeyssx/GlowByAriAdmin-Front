@@ -312,7 +312,7 @@
 							value={ img.altText }
 							oninput={ ( e: Event ) => { img.altText = ( e.target as HTMLInputElement ).value; } }
 							placeholder="Texto alternativo (altText opcional)..."
-							class="w-full px-3 py-1.5 rounded-xl bg-elevated border border-border focus:border-rose-400 focus:outline-none text-xs text-primary"
+							class="glow-field w-full px-3 py-1.5 rounded-xl bg-elevated border border-border text-xs text-primary"
 						/>
 					</div>
 				{/each}
@@ -370,7 +370,7 @@
 								value={ img.altText }
 								oninput={ ( e: Event ) => onUpdateDraftAlt( img.tempId, ( e.target as HTMLInputElement ).value ) }
 								placeholder="Descripción / Alt text (opcional)"
-								class="w-full px-3 py-1.5 rounded-xl bg-elevated border border-border focus:border-rose-400 focus:outline-none text-xs text-primary"
+								class="glow-field w-full px-3 py-1.5 rounded-xl bg-elevated border border-border text-xs text-primary"
 							/>
 						</div>
 					</div>

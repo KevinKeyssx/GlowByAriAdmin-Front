@@ -20,9 +20,9 @@
 	const isDeleteDisabled = $derived<boolean>( totalProducts > 0 );
 </script>
 
-<div class="flex flex-col justify-between p-5 bg-subtle border border-border rounded-3xl hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg space-y-4">
+<div class="glow-card group flex flex-col justify-between p-5 bg-subtle border border-border rounded-3xl shadow-sm space-y-4">
 	<!-- Top info -->
-	<div class="space-y-3">
+	<div class="relative z-10 space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<Badge variant={ option.isActive ? 'success' : 'neutral' } size="sm">
 				{ option.isActive ? 'Activa' : 'Inactiva' }
@@ -36,8 +36,10 @@
 
 		<div class="space-y-1">
 			<div class="flex items-center gap-2">
-				<Tag class="w-4 h-4 text-rose-500 shrink-0" />
-				<h3 class="font-display font-bold text-base text-gold-500 truncate">
+				<span class="glow-icon-box glow-icon-box-inactive w-7 h-7 rounded-xl bg-rose-500/10 border border-rose-400/20 text-rose-500 flex items-center justify-center shrink-0">
+					<Tag class="w-3.5 h-3.5" />
+				</span>
+				<h3 class="font-display font-bold text-base text-gold-500 group-hover:text-rose-500 transition-colors truncate">
 					{ option.displayValue }
 				</h3>
 			</div>

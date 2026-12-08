@@ -67,9 +67,9 @@
 	});
 </script>
 
-<div class="flex flex-col bg-subtle border border-border rounded-3xl p-5 hover:border-rose-500/30 transition-all duration-300 shadow-sm hover:shadow-lg group relative overflow-hidden">
+<div class="glow-card flex flex-col bg-subtle border border-border rounded-3xl p-5 shadow-sm group">
 	<!-- Top Bar: Role & Status -->
-	<div class="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
+	<div class="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-border/60">
 		<div class="flex items-center gap-1.5">
 			{#if ( user.role === 'SUPER_ADMIN' )}
 				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-600 dark:text-purple-400">
@@ -114,7 +114,7 @@
 	<!-- Main Profile Block -->
 	<div class="pt-4 pb-2 flex items-start gap-4">
 		<!-- Avatar Frame -->
-		<div class="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/10 to-purple-500/10 border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
+		<div class="glow-icon-box relative w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/15 to-gold-500/15 border border-rose-400/25 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
 			{#if ( user.avatarUrl && !avatarError )}
 				<img
 					src={ user.avatarUrl }

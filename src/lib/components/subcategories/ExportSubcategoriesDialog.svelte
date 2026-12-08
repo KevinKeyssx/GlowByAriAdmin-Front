@@ -72,7 +72,7 @@
 
 {#if ( open )}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-		<div class="relative w-full max-w-md bg-elevated border border-border rounded-3xl p-6 shadow-2xl space-y-6">
+		<div class="glow-surface-panel relative w-full max-w-md bg-elevated border rounded-3xl p-6 space-y-6">
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="space-y-0.5">
@@ -101,12 +101,13 @@
 					<button
 						type="button"
 						onclick={ () => ( selectedFormat = 'excel' ) }
-						class="flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer { selectedFormat === 'excel' ? 'bg-rose-500/10 border-rose-500 text-primary' : 'bg-subtle border-border text-secondary hover:border-border-hover' }"
+						class="glow-interactive group flex items-center gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { selectedFormat === 'excel' ? 'border-emerald-400/60 bg-emerald-500/12 text-primary shadow-[0_0_16px_rgba(16,185,129,0.18)]' : 'glow-pill-soft-hover bg-subtle border-border text-secondary' }"
 					>
-						<div class="w-9 h-9 rounded-xl flex items-center justify-center { selectedFormat === 'excel' ? 'bg-rose-500 text-white' : 'bg-elevated text-secondary' }">
+						<span aria-hidden="true" class="glow-shimmer"></span>
+						<div class="glow-icon-box relative z-10 w-9 h-9 rounded-xl flex items-center justify-center { selectedFormat === 'excel' ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-500' : 'bg-elevated text-secondary' }">
 							<FileSpreadsheet class="w-5 h-5" />
 						</div>
-						<div>
+						<div class="relative z-10">
 							<p class="font-bold text-xs text-primary">Excel (.xlsx)</p>
 							<p class="text-[10px] text-secondary">Hoja de cálculo</p>
 						</div>
@@ -115,14 +116,15 @@
 					<button
 						type="button"
 						onclick={ () => ( selectedFormat = 'pdf' ) }
-						class="flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer { selectedFormat === 'pdf' ? 'bg-rose-500/10 border-rose-500 text-primary' : 'bg-subtle border-border text-secondary hover:border-border-hover' }"
+						class="glow-interactive group flex items-center gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { selectedFormat === 'pdf' ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-subtle border-border text-secondary' }"
 					>
-						<div class="w-9 h-9 rounded-xl flex items-center justify-center { selectedFormat === 'pdf' ? 'bg-rose-500 text-white' : 'bg-elevated text-secondary' }">
+						<span aria-hidden="true" class="glow-shimmer"></span>
+						<div class="glow-icon-box relative z-10 w-9 h-9 rounded-xl flex items-center justify-center { selectedFormat === 'pdf' ? 'glow-icon-box-active bg-white/20 border border-amber-200/60 text-white' : 'glow-icon-box-inactive bg-elevated text-secondary' }">
 							<FileText class="w-5 h-5" />
 						</div>
-						<div>
-							<p class="font-bold text-xs text-primary">PDF (.pdf)</p>
-							<p class="text-[10px] text-secondary">Documento tabular</p>
+						<div class="relative z-10">
+							<p class="font-bold text-xs { selectedFormat === 'pdf' ? 'text-white' : 'text-primary' }">PDF (.pdf)</p>
+							<p class="text-[10px] { selectedFormat === 'pdf' ? 'text-white/85' : 'text-secondary' }">Documento tabular</p>
 						</div>
 					</button>
 				</div>
@@ -137,12 +139,13 @@
 					<button
 						type="button"
 						onclick={ () => ( selectedScope = 'client' ) }
-						class="w-full flex items-start gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer { selectedScope === 'client' ? 'bg-rose-500/10 border-rose-500 text-primary' : 'bg-subtle border-border text-secondary hover:border-border-hover' }"
+						class="glow-interactive group w-full flex items-start gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { selectedScope === 'client' ? 'border-rose-400/60 bg-rose-500/10 text-primary shadow-[0_0_16px_rgba(244,114,182,0.18)]' : 'glow-pill-soft-hover bg-subtle border-border text-secondary' }"
 					>
-						<div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center { selectedScope === 'client' ? 'bg-rose-500 text-white' : 'bg-elevated text-secondary' }">
+						<span aria-hidden="true" class="glow-shimmer"></span>
+						<div class="glow-icon-box relative z-10 w-8 h-8 rounded-xl shrink-0 flex items-center justify-center { selectedScope === 'client' ? 'glow-pill-active text-white' : 'glow-icon-box-inactive bg-elevated text-secondary' }">
 							<Monitor class="w-4 h-4" />
 						</div>
-						<div class="space-y-0.5">
+						<div class="relative z-10 space-y-0.5">
 							<div class="flex items-center gap-2">
 								<p class="font-bold text-xs text-primary">Vista en Pantalla</p>
 								<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-500 font-semibold">
@@ -158,12 +161,13 @@
 					<button
 						type="button"
 						onclick={ () => ( selectedScope = 'server' ) }
-						class="w-full flex items-start gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer { selectedScope === 'server' ? 'bg-rose-500/10 border-rose-500 text-primary' : 'bg-subtle border-border text-secondary hover:border-border-hover' }"
+						class="glow-interactive group w-full flex items-start gap-3 p-3.5 rounded-2xl border text-left cursor-pointer { selectedScope === 'server' ? 'border-rose-400/60 bg-rose-500/10 text-primary shadow-[0_0_16px_rgba(244,114,182,0.18)]' : 'glow-pill-soft-hover bg-subtle border-border text-secondary' }"
 					>
-						<div class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center { selectedScope === 'server' ? 'bg-rose-500 text-white' : 'bg-elevated text-secondary' }">
+						<span aria-hidden="true" class="glow-shimmer"></span>
+						<div class="glow-icon-box relative z-10 w-8 h-8 rounded-xl shrink-0 flex items-center justify-center { selectedScope === 'server' ? 'glow-pill-active text-white' : 'glow-icon-box-inactive bg-elevated text-secondary' }">
 							<Server class="w-4 h-4" />
 						</div>
-						<div class="space-y-0.5">
+						<div class="relative z-10 space-y-0.5">
 							<p class="font-bold text-xs text-primary">Catálogo Completo (Servidor)</p>
 							<p class="text-[11px] text-secondary leading-relaxed">
 								Procesa en el servidor todas las subcategorías según los filtros de búsqueda, categoría padre y estado.
