@@ -160,7 +160,7 @@
 </script>
 
 <svelte:head>
-	<title>Colores | Fashion Glow Admin</title>
+	<title>Colores | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8">

@@ -1297,7 +1297,7 @@
 </script>
 
 <svelte:head>
-	<title>{ isEditMode ? `Editar: ${ name || 'Producto' }` : 'Nuevo Producto' } | Fashion Glow Admin</title>
+	<title>{ isEditMode ? `Editar: ${ name || 'Producto' }` : 'Nuevo Producto' } | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8 pb-20">
@@ -1459,7 +1459,7 @@
 					required
 					bind:value={ description }
 					placeholder="Detalles sobre el diseño, caída, materiales y ocasión de uso..."
-					class="w-full px-4 py-3 rounded-2xl bg-elevated border border-border focus:border-rose-400 focus:ring-1 focus:ring-rose-400/20 focus:outline-none text-sm text-primary placeholder:text-muted-text resize-y transition-all duration-200"
+					class="glow-field w-full px-4 py-3 rounded-2xl bg-elevated border border-border text-sm text-primary placeholder:text-muted-text resize-y"
 				></textarea>
 			</div>
 
@@ -1747,11 +1747,12 @@
 								<div class="flex flex-wrap gap-2">
 									{#each activeOptions as opt ( opt.id )}
 										{@const isSelected = selectedOptionIds.includes( opt.id )}
-										<div class="inline-flex items-center rounded-xl border transition-all { isSelected ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' : 'bg-subtle text-secondary border-border hover:border-rose-400 hover:text-primary' }">
+										<div class="glow-interactive inline-flex items-center rounded-xl border { isSelected ? 'glow-pill-active text-white' : 'glow-pill-soft-hover bg-subtle text-secondary border-border hover:text-primary' }">
+											<span aria-hidden="true" class="glow-shimmer"></span>
 											<button
 												type="button"
 												onclick={ () => toggleAttributeOption( opt.id ) }
-												class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 text-xs font-medium cursor-pointer"
+												class="relative z-10 inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 text-xs font-medium cursor-pointer"
 											>
 												{#if ( isSelected )}
 													<Check class="w-3 h-3" />
@@ -1765,7 +1766,7 @@
 														type="button"
 														onclick={ () => handleOpenEditAttrOption( opt ) }
 														aria-label="Editar { opt.displayValue }"
-														class="pr-2.5 pl-1 py-1.5 cursor-pointer transition-colors { isSelected ? 'text-white/80 hover:text-white' : 'text-muted-text hover:text-gold-500' }"
+														class="relative z-10 pr-2.5 pl-1 py-1.5 cursor-pointer transition-colors { isSelected ? 'text-white/80 hover:text-white' : 'text-muted-text hover:text-gold-500' }"
 													>
 														<Edit2 class="w-3 h-3" />
 													</button>
@@ -1852,7 +1853,7 @@
 <!-- Modal de confirmación para limpieza masiva al cambiar a subcategoría incompatible -->
 {#if ( pendingSubcatResetTarget )}
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-		<div class="relative w-full max-w-md bg-elevated border border-border rounded-3xl p-6 shadow-2xl space-y-5">
+		<div class="glow-surface-panel relative w-full max-w-md bg-elevated border rounded-3xl p-6 space-y-5">
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="flex items-center gap-3">
 					<div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center">

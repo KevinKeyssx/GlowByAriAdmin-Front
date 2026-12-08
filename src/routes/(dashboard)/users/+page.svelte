@@ -137,7 +137,7 @@
 </script>
 
 <svelte:head>
-	<title>Usuarios y Permisos | Fashion Glow Admin</title>
+	<title>Usuarios y Permisos | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-6">
@@ -152,7 +152,7 @@
 				Usuarios y Permisos
 			</h1>
 			<p class="text-xs sm:text-sm text-secondary">
-				Administra las cuentas de administradores, super administradores y clientes de Fashion Glow.
+				Administra las cuentas de administradores, super administradores y clientes de GlowByAri.
 			</p>
 		</div>
 

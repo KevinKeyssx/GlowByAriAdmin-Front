@@ -138,7 +138,7 @@
 </script>
 
 <svelte:head>
-	<title>Seed Data (Dev Only) | Fashion Glow Admin</title>
+	<title>Seed Data (Dev Only) | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8 max-w-5xl mx-auto">
@@ -177,7 +177,7 @@
 			badgeText="Crear Data"
 			badgeVariant="success"
 			buttonText="Poblar Catálogo"
-			buttonClass="bg-emerald-600 hover:bg-emerald-700 text-white"
+			buttonClass="!bg-none bg-linear-to-r from-emerald-600 via-emerald-500 to-teal-500 border-emerald-300/40 text-white shadow-[0_6px_18px_-2px_rgba(16,185,129,0.4)]"
 			icon={ DatabaseZap }
 			isPending={ isPending && activeAction === 'populate' }
 			onAction={ handleExecutePopulate }
@@ -190,7 +190,7 @@
 			badgeText="Eliminar Data"
 			badgeVariant="danger"
 			buttonText="Limpiar Base de Datos"
-			buttonClass="bg-amber-600 hover:bg-amber-700 text-white"
+			buttonClass="!bg-none glow-gold-pill-active text-white"
 			icon={ Trash2 }
 			isPending={ isPending && activeAction === 'clear' }
 			onAction={ () => ( confirmAction = 'clear' ) }
@@ -203,7 +203,7 @@
 			badgeText="Ambos a la vez"
 			badgeVariant="rose"
 			buttonText="Restablecer y Repoblar"
-			buttonClass="bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-500/20"
+			buttonClass=""
 			icon={ RotateCcw }
 			isPending={ isPending && activeAction === 'reset' }
 			onAction={ () => ( confirmAction = 'reset' ) }
@@ -212,7 +212,7 @@
 
 	<!-- Execution Results Panel -->
 	{#if ( lastResult )}
-		<div class="p-6 bg-subtle border border-border rounded-3xl space-y-4 animate-fade-in">
+		<div class="glow-surface-panel p-6 bg-subtle border rounded-3xl space-y-4 animate-fade-in">
 			<div class="flex items-center justify-between pb-3 border-b border-border/60">
 				<div class="flex items-center gap-2">
 					<CheckCircle2 class="w-5 h-5 text-emerald-500" />

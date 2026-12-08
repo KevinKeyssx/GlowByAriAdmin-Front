@@ -393,7 +393,7 @@
 </script>
 
 <svelte:head>
-	<title>Atributos de Producto | Fashion Glow Admin</title>
+	<title>Atributos de Producto | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8">

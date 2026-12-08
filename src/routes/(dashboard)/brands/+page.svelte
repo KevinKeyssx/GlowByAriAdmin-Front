@@ -147,7 +147,7 @@
 </script>
 
 <svelte:head>
-	<title>Marcas | Fashion Glow Admin</title>
+	<title>Marcas | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -165,7 +165,7 @@
 			</h1>
 
             <p class="text-xs sm:text-sm text-secondary">
-				Gestiona las marcas, fabricantes y casas de diseño asociadas a las prendas de Fashion Glow.
+				Gestiona las marcas, fabricantes y casas de diseño asociadas a las prendas de GlowByAri.
 			</p>
 		</div>
 

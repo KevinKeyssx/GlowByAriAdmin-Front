@@ -197,7 +197,7 @@
 </script>
 
 <svelte:head>
-	<title>Productos | Fashion Glow Admin</title>
+	<title>Productos | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -261,7 +261,7 @@
 						value={ searchQuery }
 						oninput={ handleSearchInput }
 						placeholder="Buscar por prenda, marca o categoría..."
-						class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-elevated border border-border focus:border-rose-400 focus:outline-none text-xs sm:text-sm text-primary transition-colors"
+						class="glow-field w-full pl-10 pr-4 py-2.5 rounded-2xl bg-elevated border border-border text-xs sm:text-sm text-primary"
 					/>
 				</div>
 
@@ -332,7 +332,7 @@
 					</Button>
 				</div>
 			{:else}
-				<!-- Responsive Grid with FashionGlow Cards -->
+				<!-- Responsive Grid with GlowByAri Cards -->
 				<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
 					{#each productsList as product ( product.id )}
 						<ProductCardAdmin
