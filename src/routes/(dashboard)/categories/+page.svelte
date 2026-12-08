@@ -6,6 +6,7 @@
 		Plus,
 		Download,
 		CircleAlert,
+		Sparkles,
 	}                   from '@lucide/svelte';
 	import {
         createQuery,
@@ -584,7 +585,7 @@
 </script>
 
 <svelte:head>
-	<title>Categorías y Subcategorías | Fashion Glow Admin</title>
+	<title>Categorías y Subcategorías | GlowByAri Admin</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -680,43 +681,67 @@
 			<button
 				type    = "button"
 				onclick = { () => ( activeTab = 'categories' ) }
-				class   = "inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer { activeTab === 'categories' ? 'bg-rose-500 text-white font-bold shadow-md shadow-rose-500/30 glow-rose' : 'text-secondary hover:text-primary hover:bg-elevated/60 font-medium' }"
+				class   = "glow-interactive group inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs cursor-pointer select-none border { activeTab === 'categories' ? 'glow-pill-active text-white font-bold' : 'glow-pill-soft-hover border-transparent text-secondary hover:text-primary font-semibold' }"
 			>
-				<FolderTree class="w-3.5 h-3.5" />
-
-                <span>Categorías</span>
-
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] { activeTab === 'categories' ? 'bg-white/20 text-white' : 'bg-elevated text-secondary' }">
+				<span aria-hidden="true" class="glow-shimmer"></span>
+				<span class="glow-icon-box relative z-10 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 { activeTab === 'categories' ? 'glow-icon-box-active bg-white/20 border border-amber-200/60 text-white' : 'glow-icon-box-inactive bg-elevated/90 dark:bg-white/5 border border-border/80 dark:border-white/10 text-secondary group-hover:text-rose-500 dark:group-hover:text-rose-400' }">
+					<FolderTree class="w-3.5 h-3.5" />
+				</span>
+				<span class="relative z-10">Categorías</span>
+				<span class="relative z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold { activeTab === 'categories' ? 'bg-white/20 border border-amber-200/40 text-white' : 'bg-elevated border border-border/70 text-secondary' }">
 					{ rawCategories.length }
 				</span>
+				{#if ( activeTab === 'categories' )}
+					<span aria-hidden="true" class="glow-sparkle relative z-10 inline-flex items-center justify-center text-amber-200">
+						<Sparkles class="w-3 h-3" />
+					</span>
+				{:else}
+					<span aria-hidden="true" class="glow-dot-hover relative z-10 w-1.5 h-1.5 rounded-full bg-rose-400/80 shrink-0"></span>
+				{/if}
 			</button>
 
 			<button
 				type    = "button"
 				onclick = { () => ( activeTab = 'subcategories' ) }
-				class   = "inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer { activeTab === 'subcategories' ? 'bg-rose-500 text-white font-bold shadow-md shadow-rose-500/30 glow-rose' : 'text-secondary hover:text-primary hover:bg-elevated/60 font-medium' }"
+				class   = "glow-interactive group inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs cursor-pointer select-none border { activeTab === 'subcategories' ? 'glow-pill-active text-white font-bold' : 'glow-pill-soft-hover border-transparent text-secondary hover:text-primary font-semibold' }"
 			>
-				<Tag class="w-3.5 h-3.5" />
-
-                <span>Todas las Subcategorías</span>
-
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] { activeTab === 'subcategories' ? 'bg-white/20 text-white' : 'bg-elevated text-secondary' }">
+				<span aria-hidden="true" class="glow-shimmer"></span>
+				<span class="glow-icon-box relative z-10 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 { activeTab === 'subcategories' ? 'glow-icon-box-active bg-white/20 border border-amber-200/60 text-white' : 'glow-icon-box-inactive bg-elevated/90 dark:bg-white/5 border border-border/80 dark:border-white/10 text-secondary group-hover:text-rose-500 dark:group-hover:text-rose-400' }">
+					<Tag class="w-3.5 h-3.5" />
+				</span>
+				<span class="relative z-10">Todas las Subcategorías</span>
+				<span class="relative z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold { activeTab === 'subcategories' ? 'bg-white/20 border border-amber-200/40 text-white' : 'bg-elevated border border-border/70 text-secondary' }">
 					{ rawSubcategories.length }
 				</span>
+				{#if ( activeTab === 'subcategories' )}
+					<span aria-hidden="true" class="glow-sparkle relative z-10 inline-flex items-center justify-center text-amber-200">
+						<Sparkles class="w-3 h-3" />
+					</span>
+				{:else}
+					<span aria-hidden="true" class="glow-dot-hover relative z-10 w-1.5 h-1.5 rounded-full bg-rose-400/80 shrink-0"></span>
+				{/if}
 			</button>
 
 			<button
 				type    = "button"
 				onclick = { () => ( activeTab = 'sizes' ) }
-				class   = "inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs transition-all duration-200 cursor-pointer { activeTab === 'sizes' ? 'bg-rose-500 text-white font-bold shadow-md shadow-rose-500/30 glow-rose' : 'text-secondary hover:text-primary hover:bg-elevated/60 font-medium' }"
+				class   = "glow-interactive group inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs cursor-pointer select-none border { activeTab === 'sizes' ? 'glow-pill-active text-white font-bold' : 'glow-pill-soft-hover border-transparent text-secondary hover:text-primary font-semibold' }"
 			>
-				<Ruler class="w-3.5 h-3.5" />
-
-                <span>Tallas (Sizes)</span>
-
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] { activeTab === 'sizes' ? 'bg-white/20 text-white' : 'bg-elevated text-secondary' }">
+				<span aria-hidden="true" class="glow-shimmer"></span>
+				<span class="glow-icon-box relative z-10 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 { activeTab === 'sizes' ? 'glow-icon-box-active bg-white/20 border border-amber-200/60 text-white' : 'glow-icon-box-inactive bg-elevated/90 dark:bg-white/5 border border-border/80 dark:border-white/10 text-secondary group-hover:text-rose-500 dark:group-hover:text-rose-400' }">
+					<Ruler class="w-3.5 h-3.5" />
+				</span>
+				<span class="relative z-10">Tallas (Sizes)</span>
+				<span class="relative z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold { activeTab === 'sizes' ? 'bg-white/20 border border-amber-200/40 text-white' : 'bg-elevated border border-border/70 text-secondary' }">
 					{ rawSizes.length }
 				</span>
+				{#if ( activeTab === 'sizes' )}
+					<span aria-hidden="true" class="glow-sparkle relative z-10 inline-flex items-center justify-center text-amber-200">
+						<Sparkles class="w-3 h-3" />
+					</span>
+				{:else}
+					<span aria-hidden="true" class="glow-dot-hover relative z-10 w-1.5 h-1.5 rounded-full bg-rose-400/80 shrink-0"></span>
+				{/if}
 			</button>
 		</div>
 
