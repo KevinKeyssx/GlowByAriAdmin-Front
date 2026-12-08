@@ -26,7 +26,7 @@
 	variant="secondary"
 	size="md"
 	onclick={ () => ( isOpen = true ) }
-	class="gap-2 border-border hover:border-rose-500/50"
+	class="gap-2 border-border"
 >
 	<Download class="w-4 h-4 text-rose-500" />
 	<span>Exportar</span>
