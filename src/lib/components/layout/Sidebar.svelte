@@ -5,6 +5,7 @@
 	import Logo                    from './Logo.svelte';
 	import { authStore }           from '$lib/stores/auth.svelte';
 	import { authClient }          from '$lib/client';
+	import { logoutAdminBackend }  from '$lib/services/auth.service';
 	import { clientEnv }           from '$lib/config/client-env';
 	import {
 		getSidebarNavItems,
@@ -66,15 +67,17 @@
 	};
 
 
-    const handleSignOut = async (): Promise<void> => {
+	const handleSignOut = async (): Promise<void> => {
 		try {
-			await authClient.signOut();
-
-            authStore.clear();
-
-            window.location.href = '/login';
+			await Promise.allSettled([
+				logoutAdminBackend(),
+				authClient.signOut(),
+			]);
 		} catch ( error: unknown ) {
 			console.error( 'Error al cerrar sesión:', error );
+		} finally {
+			authStore.clear();
+			window.location.href = '/login';
 		}
 	};
 </script>
