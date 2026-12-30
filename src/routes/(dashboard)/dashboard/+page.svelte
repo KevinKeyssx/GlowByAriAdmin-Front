@@ -28,32 +28,18 @@
 
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { clientEnv } from '$lib/config/client-env';
-	import { getCategories } from '$lib/services/category.service';
-	import { getSubcategories } from '$lib/services/subcategory.service';
-	import { getBrands } from '$lib/services/brand.service';
-	import { getColors } from '$lib/services/color.service';
-	import { getSizes } from '$lib/services/size.service';
-	import { getAttributeDefinitions } from '$lib/services/attribute.service';
-	import { getUsers } from '$lib/services/user.service';
+	import { getDashboardSummary } from '$lib/services/dashboard.service';
 	import { getProductCoverImage, type ResolvedProductImage } from '$lib/utils/product-images';
 	import {
-		buildDashboardData,
-		fetchDashboardProducts,
 		formatCurrencyCLP,
 		getEffectiveProductPrice,
 		getProductTotalStock,
 		type DashboardAlertItem,
 		type DashboardComputedData,
 		type DashboardEffectivePrice,
-		type DashboardProductsBundle,
+		type DashboardSummaryResponse,
 	} from '$lib/utils/dashboard-metrics';
-	import type { CategoryWithCounts, SubcategoryWithRelations } from '$lib/types/category';
-	import type { BrandWithCounts } from '$lib/types/brand';
-	import type { ColorItem } from '$lib/types/color';
-	import type { SizeItem } from '$lib/types/size';
-	import type { AttributeDefinition } from '$lib/types/attribute';
 	import type { ProductWithRelations } from '$lib/types/product';
-	import type { User } from '$lib/types/user';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Skeleton from '$lib/components/ui/Skeleton.svelte';
 	import Tooltip from '$lib/components/ui/Tooltip.svelte';
@@ -76,90 +62,58 @@
 
 	const queryClient = useQueryClient();
 
-	const productsQuery = createQuery<DashboardProductsBundle>( () => ({
-		queryKey : [ 'dashboard', 'products' ],
-		queryFn  : fetchDashboardProducts,
+	const summaryQuery = createQuery<DashboardSummaryResponse>( () => ({
+		queryKey  : [ 'dashboard', 'summary' ],
+		queryFn   : getDashboardSummary,
+		staleTime : 60_000,
 	}) );
 
-	const categoriesQuery = createQuery<CategoryWithCounts[]>( () => ({
-		queryKey : [ 'dashboard', 'categories' ],
-		queryFn  : () => getCategories({ status : 'ALL' }),
-	}) );
+	const isInitialLoading = $derived<boolean>( summaryQuery.isLoading );
+	const isRefreshing     = $derived<boolean>( summaryQuery.isFetching );
+	const hasAnyError      = $derived<boolean>( summaryQuery.isError );
 
-	const subcategoriesQuery = createQuery<SubcategoryWithRelations[]>( () => ({
-		queryKey : [ 'dashboard', 'subcategories' ],
-		queryFn  : () => getSubcategories({ status : 'ALL' }),
-	}) );
-
-	const brandsQuery = createQuery<BrandWithCounts[]>( () => ({
-		queryKey : [ 'dashboard', 'brands' ],
-		queryFn  : () => getBrands({ status : 'ALL' }),
-	}) );
-
-	const colorsQuery = createQuery<ColorItem[]>( () => ({
-		queryKey : [ 'dashboard', 'colors' ],
-		queryFn  : () => getColors({ status : 'ALL' }),
-	}) );
-
-	const sizesQuery = createQuery<SizeItem[]>( () => ({
-		queryKey : [ 'dashboard', 'sizes' ],
-		queryFn  : () => getSizes({ status : 'ALL' }),
-	}) );
-
-	const attributesQuery = createQuery<AttributeDefinition[]>( () => ({
-		queryKey : [ 'dashboard', 'attributes' ],
-		queryFn  : () => getAttributeDefinitions({ status : 'ALL' }),
-	}) );
-
-	const usersQuery = createQuery<User[]>( () => ({
-		queryKey : [ 'dashboard', 'users' ],
-		queryFn  : () => getUsers({ status : 'ALL' }),
-	}) );
-
-	const isInitialLoading = $derived<boolean>(
-		productsQuery.isLoading
-		|| categoriesQuery.isLoading
-		|| subcategoriesQuery.isLoading
-		|| brandsQuery.isLoading
-		|| colorsQuery.isLoading
-		|| sizesQuery.isLoading
-		|| attributesQuery.isLoading
-		|| usersQuery.isLoading
-	);
-
-	const isRefreshing = $derived<boolean>(
-		productsQuery.isFetching
-		|| categoriesQuery.isFetching
-		|| subcategoriesQuery.isFetching
-		|| brandsQuery.isFetching
-		|| colorsQuery.isFetching
-		|| sizesQuery.isFetching
-		|| attributesQuery.isFetching
-		|| usersQuery.isFetching
-	);
-
-	const hasAnyError = $derived<boolean>(
-		productsQuery.isError
-		|| categoriesQuery.isError
-		|| subcategoriesQuery.isError
-		|| brandsQuery.isError
-		|| colorsQuery.isError
-		|| sizesQuery.isError
-		|| attributesQuery.isError
-		|| usersQuery.isError
-	);
+	const EMPTY_DASHBOARD_DATA: DashboardComputedData = {
+		kpis : {
+			totalProducts       : 0,
+			activeProducts      : 0,
+			inactiveProducts    : 0,
+			featuredProducts    : 0,
+			onSaleProducts      : 0,
+			totalCategories     : 0,
+			activeCategories    : 0,
+			totalSubcategories  : 0,
+			activeSubcategories : 0,
+			totalBrands         : 0,
+			activeBrands        : 0,
+			totalAdmins         : 0,
+			activeAdmins        : 0,
+			totalCustomers      : 0,
+			totalUsers          : 0,
+			totalStock          : 0,
+			outOfStockVariants  : 0,
+			lowStockVariants    : 0,
+		},
+		alerts            : [],
+		productIssues     : [],
+		genderBreakdown   : [],
+		topCategories     : [],
+		topBrands         : [],
+		taxonomy          : {
+			activeColors         : 0,
+			totalColors          : 0,
+			sampleColors         : [],
+			activeSizes          : 0,
+			totalSizes           : 0,
+			totalAttributes      : 0,
+			filterableAttributes : 0,
+		},
+		recentProducts    : [],
+		highlightProducts : [],
+		adminUsers        : [],
+	};
 
 	const dashboardData = $derived.by<DashboardComputedData>( (): DashboardComputedData => {
-		return buildDashboardData({
-			productsBundle : productsQuery.data ?? { products : [], totalCount : 0 },
-			categories     : categoriesQuery.data ?? [],
-			subcategories  : subcategoriesQuery.data ?? [],
-			brands         : brandsQuery.data ?? [],
-			colors         : colorsQuery.data ?? [],
-			sizes          : sizesQuery.data ?? [],
-			attributes     : attributesQuery.data ?? [],
-			users          : usersQuery.data ?? [],
-		});
+		return summaryQuery.data ?? EMPTY_DASHBOARD_DATA;
 	});
 
 	const kpiCards = $derived.by<KpiCardItem[]>( (): KpiCardItem[] => [
@@ -270,7 +224,7 @@
 						<span>Panel de Administración</span>
 					</div>
 
-					<h1 class="font-display font-bold text-3xl sm:text-4xl leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
+					<h1 class="font-display font-normal text-3xl sm:text-4xl leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
 						Hola, { authStore.user?.name ?? 'Administrador' }
 					</h1>
 
@@ -316,13 +270,13 @@
 					class="glow-icon-box relative z-10 w-16 h-16 sm:w-18 sm:h-18 object-contain shrink-0 drop-shadow-[0_0_16px_rgba(244,114,182,0.55)]"
 				/>
 
-				<div class="relative z-10 flex flex-col items-center">
+				<div class="relative z-10 flex flex-col items-center gap-1.5 leading-snug">
 					<img
 						src="/glowbyari.avif"
 						alt="GlowByAri"
-						class="w-44 sm:w-52 h-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-102"
+						class="w-44 sm:w-52 h-auto object-contain block drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-102"
 					/>
-					<span class="text-[10px] tracking-[0.28em] uppercase font-bold text-amber-200/95 text-center mt-1 glow-gold-text">
+					<span class="font-sans leading-normal text-[10px] tracking-[0.28em] uppercase font-bold text-amber-200/95 text-center mt-0.5 glow-gold-text">
 						Panel de Control
 					</span>
 				</div>
@@ -375,7 +329,7 @@
 							<span class="text-[11px] font-semibold text-muted-text uppercase tracking-wider block">
 								{ card.title }
 							</span>
-							<span class="font-display font-bold text-3xl text-gold-500 group-hover:text-rose-500 transition-colors block">
+							<span class="font-bold tabular-nums text-3xl text-gold-500 group-hover:text-rose-500 transition-colors block">
 								{ card.value }
 							</span>
 						</div>
@@ -396,7 +350,7 @@
 	<!-- 3. Quick Actions (5A) -->
 	<section class="space-y-4">
 		<div class="flex items-center justify-between">
-			<h2 class="font-display font-bold text-lg text-gold-500">
+			<h2 class="font-bold text-lg text-gold-500">
 				Acciones Rápidas
 			</h2>
 			<span class="text-xs text-muted-text hidden sm:inline">
@@ -433,7 +387,7 @@
 						<AlertTriangle class="w-4 h-4" />
 					</span>
 					<div>
-						<h2 class="font-display font-bold text-gold-500">
+						<h2 class="font-bold text-gold-500">
 							Centro de Alertas del Catálogo
 						</h2>
 						<p class="text-[11px] text-secondary">
@@ -503,7 +457,7 @@
 		<div class="lg:col-span-5 glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-5">
 			<div class="flex items-center justify-between gap-2 pb-3 border-b border-border/70">
 				<div>
-					<h2 class="font-display font-bold text-gold-500">
+					<h2 class="font-bold text-gold-500">
 						Prendas por Revisar
 					</h2>
 					<p class="text-[11px] text-secondary">
@@ -575,7 +529,7 @@
 		<div class="glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-5">
 			<div class="flex items-center justify-between pb-3 border-b border-border/70">
 				<div>
-					<h2 class="font-display font-bold text-gold-500">
+					<h2 class="font-bold text-gold-500">
 						Distribución por Género
 					</h2>
 					<p class="text-[11px] text-secondary">
@@ -671,7 +625,7 @@
 		<div class="glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-5">
 			<div class="flex items-center justify-between pb-3 border-b border-border/70">
 				<div>
-					<h2 class="font-display font-bold text-gold-500">
+					<h2 class="font-bold text-gold-500">
 						Top Categorías
 					</h2>
 					<p class="text-[11px] text-secondary">
@@ -722,7 +676,7 @@
 		<div class="glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-5 md:col-span-2 xl:col-span-1">
 			<div class="flex items-center justify-between pb-3 border-b border-border/70">
 				<div>
-					<h2 class="font-display font-bold text-gold-500">
+					<h2 class="font-bold text-gold-500">
 						Top Marcas
 					</h2>
 					<p class="text-[11px] text-secondary">
@@ -776,7 +730,7 @@
 		<div class="xl:col-span-7 glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-5">
 			<div class="flex items-center justify-between pb-3 border-b border-border/70">
 				<div>
-					<h2 class="font-display font-bold text-gold-500">
+					<h2 class="font-bold text-gold-500">
 						Últimos Productos Registrados
 					</h2>
 					<p class="text-[11px] text-secondary">
@@ -887,7 +841,7 @@
 							<Sparkles class="w-4 h-4" />
 						</span>
 						<div>
-							<h2 class="font-display font-bold text-gold-500">
+							<h2 class="font-bold text-gold-500">
 								Destacados Glow y Ofertas
 							</h2>
 							<p class="text-[11px] text-secondary">
@@ -966,7 +920,7 @@
 			<div class="glow-surface-panel bg-subtle border rounded-3xl p-6 space-y-4">
 				<div class="flex items-center justify-between pb-3 border-b border-border/70">
 					<div>
-						<h2 class="font-display font-bold text-gold-500">
+						<h2 class="font-bold text-gold-500">
 							Equipo Administrativo
 						</h2>
 						<p class="text-[11px] text-secondary">
@@ -1055,13 +1009,13 @@
 		</div>
 
 		<a
-			href="http://localhost:5173"
+			href={ clientEnv.PUBLIC_STOREFRONT_URL }
 			target="_blank"
 			rel="noreferrer"
 			class="glow-interactive glow-pill-soft-hover group relative z-10 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-elevated border border-border text-xs font-semibold text-primary cursor-pointer"
 		>
 			<span aria-hidden="true" class="glow-shimmer"></span>
-			<span class="relative z-10">Abrir Catálogo (5173)</span>
+			<span class="relative z-10">Abrir Catálogo</span>
 			<ExternalLink class="relative z-10 w-3.5 h-3.5 text-rose-500" />
 		</a>
 	</section>
