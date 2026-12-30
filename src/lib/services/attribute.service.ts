@@ -126,20 +126,13 @@ export const updateAttributeDefinition = async (
 };
 
 export const deleteAttributeDefinition = async (
-	id: string,
-	requesterId?: string
+	id           : string,
+	_requesterId?: string
 ): Promise<void> => {
-	const headers: Record<string, string> = {};
-
-	if ( requesterId ) {
-		headers[ 'x-requester-id' ] = requesterId;
-	}
-
 	const res: Response = await fetch(
 		`${ clientEnv.PUBLIC_API_BASE }/${ INTERNAL_ENDPOINT.ATTRIBUTE_DEFINITIONS.DELETE( id ) }`,
 		{
 			method : 'DELETE',
-			headers,
 		}
 	);
 
