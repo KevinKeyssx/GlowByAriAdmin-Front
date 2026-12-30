@@ -46,9 +46,9 @@
 				}
 
 				if ( format === 'excel' ) {
-					exportBrandsClientSideExcel( currentBrands );
+					await exportBrandsClientSideExcel( currentBrands );
 				} else {
-					exportBrandsClientSidePdf( currentBrands );
+					await exportBrandsClientSidePdf( currentBrands );
 				}
 				toast.success( `Reporte de marcas (${ format.toUpperCase() }) generado exitosamente` );
 				onclose();
@@ -79,7 +79,7 @@
 						<Download class="w-5 h-5" />
 					</div>
 					<div>
-						<h3 class="font-display font-bold text-lg text-gold-500">Exportar Marcas</h3>
+						<h3 class="font-bold text-lg text-gold-500">Exportar Marcas</h3>
 						<p class="text-xs text-secondary">Descarga el catálogo de fabricantes y diseñadores</p>
 					</div>
 				</div>
@@ -197,7 +197,7 @@
 					size="sm"
 					onclick={ handleDownload }
 					disabled={ isExporting }
-					class="gap-2 min-w-[120px]"
+					class="gap-2 min-w-30"
 				>
 					{#if ( isExporting )}
 						<Loader2 class="w-4 h-4 animate-spin" />

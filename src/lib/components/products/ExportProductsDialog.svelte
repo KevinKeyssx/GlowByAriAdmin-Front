@@ -47,9 +47,9 @@
 				}
 
 				if ( selectedFormat === 'excel' ) {
-					exportProductsClientSideExcel( currentProducts, `productos-pantalla-${ Date.now() }.xlsx` );
+					await exportProductsClientSideExcel( currentProducts, `productos-pantalla-${ Date.now() }.xlsx` );
 				} else {
-					exportProductsClientSidePdf( currentProducts, `productos-pantalla-${ Date.now() }.pdf` );
+					await exportProductsClientSidePdf( currentProducts, `productos-pantalla-${ Date.now() }.pdf` );
 				}
 				toast.success( 'Reporte generado y descargado exitosamente' );
 				onclose();
@@ -87,7 +87,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="space-y-0.5">
-					<h3 class="font-display font-bold text-lg text-gold-500">
+					<h3 class="font-bold text-lg text-gold-500">
 						Exportar Catálogo de Productos
 					</h3>
 					<p class="text-xs text-secondary">

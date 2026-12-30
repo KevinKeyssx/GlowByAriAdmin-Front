@@ -46,9 +46,9 @@
 				}
 
 				if ( selectedFormat === 'excel' ) {
-					exportSubcategoriesClientSideExcel( currentSubcategories, `subcategorias-pantalla-${ Date.now() }.xlsx` );
+					await exportSubcategoriesClientSideExcel( currentSubcategories, `subcategorias-pantalla-${ Date.now() }.xlsx` );
 				} else {
-					exportSubcategoriesClientSidePdf( currentSubcategories, `subcategorias-pantalla-${ Date.now() }.pdf` );
+					await exportSubcategoriesClientSidePdf( currentSubcategories, `subcategorias-pantalla-${ Date.now() }.pdf` );
 				}
 				toast.success( 'Reporte de subcategorías descargado exitosamente' );
 				onclose();
@@ -76,7 +76,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="space-y-0.5">
-					<h3 class="font-display font-bold text-lg text-gold-500">
+					<h3 class="font-bold text-lg text-gold-500">
 						Exportar Subcategorías
 					</h3>
 					<p class="text-xs text-secondary">

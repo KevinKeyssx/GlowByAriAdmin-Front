@@ -46,9 +46,9 @@
 				}
 
 				if ( selectedFormat === 'excel' ) {
-					exportCategoriesClientSideExcel( currentCategories, `categorias-pantalla-${ Date.now() }.xlsx` );
+					await exportCategoriesClientSideExcel( currentCategories, `categorias-pantalla-${ Date.now() }.xlsx` );
 				} else {
-					exportCategoriesClientSidePdf( currentCategories, `categorias-pantalla-${ Date.now() }.pdf` );
+					await exportCategoriesClientSidePdf( currentCategories, `categorias-pantalla-${ Date.now() }.pdf` );
 				}
 				toast.success( 'Reporte de categorías descargado exitosamente' );
 				onclose();
@@ -76,7 +76,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="space-y-0.5">
-					<h3 class="font-display font-bold text-lg text-gold-500">
+					<h3 class="font-bold text-lg text-gold-500">
 						Exportar Categorías
 					</h3>
 					<p class="text-xs text-secondary">
