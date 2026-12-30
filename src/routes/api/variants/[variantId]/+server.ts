@@ -1,13 +1,14 @@
 import type { RequestHandler } from './$types';
 
-import { proxyToBackend } from '$lib/server/api-proxy';
+import { proxyToBackend, sanitizePathParam } from '$lib/server/api-proxy';
 import { EXTERNAL_ENDPOINT } from '$lib/utils/endpoints';
 
 export const PATCH: RequestHandler = async ({ params, request }): Promise<Response> => {
-	const body: unknown = await request.json().catch( () => ({}) );
+	const variantId: string = sanitizePathParam( params.variantId, 'variantId' );
+	const body: unknown     = await request.json().catch( () => ({}) );
 
 	return proxyToBackend({
-		endpoint     : EXTERNAL_ENDPOINT.VARIANTS.DETAIL( params.variantId ),
+		endpoint     : EXTERNAL_ENDPOINT.VARIANTS.DETAIL( variantId ),
 		method       : 'PATCH',
 		body,
 		searchParams : new URLSearchParams(),
@@ -16,8 +17,10 @@ export const PATCH: RequestHandler = async ({ params, request }): Promise<Respon
 };
 
 export const DELETE: RequestHandler = async ({ params }): Promise<Response> => {
+	const variantId: string = sanitizePathParam( params.variantId, 'variantId' );
+
 	return proxyToBackend({
-		endpoint     : EXTERNAL_ENDPOINT.VARIANTS.DETAIL( params.variantId ),
+		endpoint     : EXTERNAL_ENDPOINT.VARIANTS.DETAIL( variantId ),
 		method       : 'DELETE',
 		searchParams : new URLSearchParams(),
 		sendSecret   : true,
