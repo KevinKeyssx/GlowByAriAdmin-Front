@@ -150,7 +150,7 @@
 				<span>Herramientas de Base de Datos</span>
 			</div>
 
-			<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500">
+			<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500">
 				Seed Data
 			</h1>
 
@@ -216,7 +216,7 @@
 			<div class="flex items-center justify-between pb-3 border-b border-border/60">
 				<div class="flex items-center gap-2">
 					<CheckCircle2 class="w-5 h-5 text-emerald-500" />
-					<h3 class="font-display font-bold text-sm text-gold-500">Resultado de la Última Operación</h3>
+					<h3 class="font-bold text-sm text-gold-500">Resultado de la Última Operación</h3>
 				</div>
 
 				<div class="flex items-center gap-1.5 text-xs text-muted-text">

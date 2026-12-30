@@ -171,7 +171,7 @@
 				<Palette class="w-4 h-4" />
 				<span>Estructura Taxonómica</span>
 			</div>
-			<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500">
+			<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500">
 				Catálogo de Colores
 			</h1>
 			<p class="text-xs sm:text-sm text-secondary">

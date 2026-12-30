@@ -160,7 +160,7 @@
                 <span>Fabricantes y Diseñadores</span>
 			</div>
 
-            <h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500">
+            <h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500">
 				Marcas
 			</h1>
 

@@ -148,7 +148,7 @@
 				<Users class="w-4 h-4" />
 				<span>Seguridad & Accesos</span>
 			</div>
-			<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500">
+			<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500">
 				Usuarios y Permisos
 			</h1>
 			<p class="text-xs sm:text-sm text-secondary">
