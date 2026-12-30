@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import {
 		Package,
@@ -65,6 +66,10 @@
 
 
     let debounceTimeout: ReturnType<typeof setTimeout> | undefined;
+
+	onDestroy( (): void => {
+		clearTimeout( debounceTimeout );
+	});
 
 
     const handleSearchInput = ( e: Event ): void => {
@@ -208,7 +213,7 @@
 				<Package class="w-4 h-4" />
 				<span>Catálogo</span>
 			</div>
-			<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500">
+			<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500">
 				Productos
 			</h1>
 			<p class="text-xs sm:text-sm text-secondary">
