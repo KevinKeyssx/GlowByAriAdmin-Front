@@ -1,13 +1,11 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import type { CategoryWithCounts, SubcategoryWithRelations, Subcategory } from '$lib/types/category';
+import { downloadExcelSheet } from '$lib/utils/export-excel';
+import type { CategoryWithCounts, SubcategoryWithRelations } from '$lib/types/category';
 
-export const exportCategoriesClientSideExcel = (
+export const exportCategoriesClientSideExcel = async (
 	categories : CategoryWithCounts[],
 	filename   : string = 'categorias-en-pantalla.xlsx'
-): void => {
-	const rows = categories.map( ( cat: CategoryWithCounts ) => {
+): Promise<void> => {
+	const rows: Record<string, string | number>[] = categories.map( ( cat: CategoryWithCounts ) => {
 		const subNames: string = ( cat.subcategories || [] )
 			.map( ( s ): string => s.name )
 			.join( ', ' ) || '-';
@@ -17,26 +15,41 @@ export const exportCategoriesClientSideExcel = (
 		);
 
 		return {
-			'ID / Slug'             : cat.slug,
-			'Nombre Categoría'      : cat.name,
-			'Estado'                : cat.isActive ? 'Activo' : 'Inactivo',
-			'Total Subcategorías'   : cat.subcategories?.length || 0,
-			'Prendas Totales'       : totalProds,
-			'Listado Subcategorías' : subNames,
-			'Fecha Registro'        : new Date( cat.createdAt ).toLocaleDateString( 'es-CL' ),
+			slug               : cat.slug,
+			name               : cat.name,
+			status             : cat.isActive ? 'Activo' : 'Inactivo',
+			totalSubcategories : cat.subcategories?.length || 0,
+			totalProducts      : totalProds,
+			subcategoriesList  : subNames,
+			createdAt          : new Date( cat.createdAt ).toLocaleDateString( 'es-CL' ),
 		};
 	});
 
-	const worksheet = XLSX.utils.json_to_sheet( rows );
-	const workbook = XLSX.utils.book_new();
-	XLSX.utils.book_append_sheet( workbook, worksheet, 'Categorías' );
-	XLSX.writeFile( workbook, filename );
+	await downloadExcelSheet(
+		'Categorías',
+		[
+			{ header : 'ID / Slug',             key : 'slug',               width : 24 },
+			{ header : 'Nombre Categoría',      key : 'name',               width : 26 },
+			{ header : 'Estado',                key : 'status',             width : 12 },
+			{ header : 'Total Subcategorías',   key : 'totalSubcategories', width : 20 },
+			{ header : 'Prendas Totales',       key : 'totalProducts',      width : 16 },
+			{ header : 'Listado Subcategorías', key : 'subcategoriesList',  width : 40 },
+			{ header : 'Fecha Registro',        key : 'createdAt',          width : 15 },
+		],
+		rows,
+		filename
+	);
 };
 
-export const exportCategoriesClientSidePdf = (
+export const exportCategoriesClientSidePdf = async (
 	categories : CategoryWithCounts[],
 	filename   : string = 'categorias-en-pantalla.pdf'
-): void => {
+): Promise<void> => {
+	const [ { default : jsPDF }, { default : autoTable } ] = await Promise.all([
+		import( 'jspdf' ),
+		import( 'jspdf-autotable' ),
+	]);
+
 	const doc = new jsPDF({
 		orientation : 'landscape',
 		unit        : 'pt',
@@ -100,35 +113,49 @@ export const exportCategoriesClientSidePdf = (
 		alternateRowStyles : {
 			fillColor : [ 249, 250, 251 ],
 		},
-		margin             : { left: 24, right: 24 },
+		margin             : { left : 24, right : 24 },
 	});
 
 	doc.save( filename );
 };
 
-export const exportSubcategoriesClientSideExcel = (
+export const exportSubcategoriesClientSideExcel = async (
 	subcategories : SubcategoryWithRelations[],
 	filename      : string = 'subcategorias-en-pantalla.xlsx'
-): void => {
-	const rows = subcategories.map( ( sub: SubcategoryWithRelations ) => ({
-		'ID / Slug'          : sub.slug,
-		'Nombre Subcategoría' : sub.name,
-		'Categoría Padre'    : sub.category?.name || 'N/A',
-		'Estado'             : sub.isActive ? 'Activo' : 'Inactivo',
-		'Total Prendas'      : sub._count?.products || 0,
-		'Fecha Registro'     : new Date( sub.createdAt ).toLocaleDateString( 'es-CL' ),
+): Promise<void> => {
+	const rows: Record<string, string | number>[] = subcategories.map( ( sub: SubcategoryWithRelations ) => ({
+		slug          : sub.slug,
+		name          : sub.name,
+		category      : sub.category?.name || 'N/A',
+		status        : sub.isActive ? 'Activo' : 'Inactivo',
+		totalProducts : sub._count?.products || 0,
+		createdAt     : new Date( sub.createdAt ).toLocaleDateString( 'es-CL' ),
 	}) );
 
-	const worksheet = XLSX.utils.json_to_sheet( rows );
-	const workbook = XLSX.utils.book_new();
-	XLSX.utils.book_append_sheet( workbook, worksheet, 'Subcategorías' );
-	XLSX.writeFile( workbook, filename );
+	await downloadExcelSheet(
+		'Subcategorías',
+		[
+			{ header : 'ID / Slug',           key : 'slug',          width : 24 },
+			{ header : 'Nombre Subcategoría', key : 'name',          width : 26 },
+			{ header : 'Categoría Padre',     key : 'category',      width : 22 },
+			{ header : 'Estado',              key : 'status',        width : 12 },
+			{ header : 'Total Prendas',       key : 'totalProducts', width : 14 },
+			{ header : 'Fecha Registro',      key : 'createdAt',     width : 15 },
+		],
+		rows,
+		filename
+	);
 };
 
-export const exportSubcategoriesClientSidePdf = (
+export const exportSubcategoriesClientSidePdf = async (
 	subcategories : SubcategoryWithRelations[],
 	filename      : string = 'subcategorias-en-pantalla.pdf'
-): void => {
+): Promise<void> => {
+	const [ { default : jsPDF }, { default : autoTable } ] = await Promise.all([
+		import( 'jspdf' ),
+		import( 'jspdf-autotable' ),
+	]);
+
 	const doc = new jsPDF({
 		orientation : 'portrait',
 		unit        : 'pt',
@@ -180,7 +207,7 @@ export const exportSubcategoriesClientSidePdf = (
 		alternateRowStyles : {
 			fillColor : [ 249, 250, 251 ],
 		},
-		margin             : { left: 24, right: 24 },
+		margin             : { left : 24, right : 24 },
 	});
 
 	doc.save( filename );
