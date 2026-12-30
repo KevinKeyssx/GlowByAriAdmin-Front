@@ -1,10 +1,9 @@
 <script lang="ts">
 	import {
-		Sliders,
+		SlidersVertical,
 		Plus,
-		Package,
-		XCircle,
-		Filter,
+		CircleX,
+		Funnel,
 	} from '@lucide/svelte';
 
 	import type {
@@ -12,6 +11,7 @@
         AttributeOption
     }                   from '$lib/types/attribute';
     import Badge        from '$lib/components/ui/Badge.svelte';
+	import CountBadge   from '$lib/components/ui/CountBadge.svelte';
 	import ActionButton from '$lib/components/ui/ActionButton.svelte';
 
 
@@ -64,11 +64,11 @@
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
 				<div class="glow-icon-box glow-icon-box-inactive w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner">
-					<Sliders class="w-4 h-4" />
+					<SlidersVertical class="w-4 h-4" />
 				</div>
 
                 <div>
-					<h3 class="font-display font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate max-w-45">
+					<h3 class="font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate max-w-45">
 						{ attribute.name }
 					</h3>
 
@@ -88,21 +88,22 @@
 			<div class="flex items-center gap-1.5">
 				{#if ( attribute.isFilterable )}
 					<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-medium">
-						<Filter class="w-3 h-3" />
+						<Funnel class="w-3 h-3" />
 						<span>Filtrable</span>
 					</span>
 				{:else}
 					<span class="inline-flex items-center gap-1 text-[11px] text-secondary bg-subtle border border-border px-2.5 py-0.5 rounded-full">
-						<XCircle class="w-3 h-3" />
+						<CircleX class="w-3 h-3" />
 						<span>No filtrable</span>
 					</span>
 				{/if}
 			</div>
 
-			<Badge variant="rose" size="sm" class="gap-1 bg-black/40 backdrop-blur-md">
-				<Package class="w-3 h-3" />
-				<span>{ totalProducts } prendas</span>
-			</Badge>
+			<CountBadge
+				count={ totalProducts }
+				singular="prenda"
+				plural="prendas"
+			/>
 		</div>
 	</div>
 
