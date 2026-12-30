@@ -92,6 +92,9 @@ export const INTERNAL_ENDPOINT = {
 		EXPORT_EXCEL : 'attribute-options/export/excel',
 		EXPORT_PDF   : 'attribute-options/export/pdf',
 	},
+	DASHBOARD : {
+		SUMMARY : 'dashboard/summary',
+	},
 	SEED : {
 		POPULATE : 'seed/populate',
 		CLEAR    : 'seed/clear',
@@ -188,6 +191,9 @@ export const EXTERNAL_ENDPOINT = {
 		DELETE       : ( id: string ): string => `attribute-options/${ id }`,
 		EXPORT_EXCEL : 'attribute-options/export/excel',
 		EXPORT_PDF   : 'attribute-options/export/pdf',
+	},
+	DASHBOARD : {
+		SUMMARY : 'dashboard/summary',
 	},
 	SEED : {
 		POPULATE : 'seed/populate',
