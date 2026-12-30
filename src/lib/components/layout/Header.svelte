@@ -1,28 +1,33 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Menu, ShieldCheck, Sparkles } from '@lucide/svelte';
-	import ThemeToggle from './ThemeToggle.svelte';
-	import Breadcrumb from '$lib/components/ui/Breadcrumb.svelte';
-	import {
-		buildBreadcrumbsFromPath,
-		type BreadcrumbItem,
-	} from '$lib/config/navigation';
 
-	interface Props {
+    import { Menu, ShieldCheck, Sparkles } from '@lucide/svelte';
+
+	import {
+        buildBreadcrumbsFromPath,
+		type BreadcrumbItem,
+	}                   from '$lib/config/navigation';
+    import ThemeToggle  from './ThemeToggle.svelte';
+    import Breadcrumb   from '$lib/components/ui/Breadcrumb.svelte';
+
+
+    interface Props {
 		breadcrumbItems? : BreadcrumbItem[];
 		onMenuClick?     : () => void;
 		isMenuOpen?      : boolean;
 		class?           : string;
 	}
 
-	let {
+
+    let {
 		breadcrumbItems,
 		onMenuClick,
 		isMenuOpen = false,
 		class      : className = '',
 	}: Props = $props();
 
-	const resolvedBreadcrumbs = $derived<BreadcrumbItem[]>(
+
+    const resolvedBreadcrumbs = $derived<BreadcrumbItem[]>(
 		breadcrumbItems ?? buildBreadcrumbsFromPath( page.url.pathname )
 	);
 </script>
