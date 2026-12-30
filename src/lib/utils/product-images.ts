@@ -1,4 +1,3 @@
-import { clientEnv } from '$lib/config/client-env';
 import type {
 	ProductWithRelations,
 	ProductVariantWithImages,
@@ -23,36 +22,13 @@ export interface ColorGroupWithImages {
 
 export const resolveProductImageUrl = (
 	rawUrl?      : string | null,
-	productSlug? : string | null
+	_productSlug?: string | null
 ): string => {
 	if ( !rawUrl ) {
 		return '';
 	}
 
-	const trimmedUrl: string = rawUrl.trim();
-	if ( !trimmedUrl ) {
-		return '';
-	}
-
-	if (
-		trimmedUrl.startsWith( 'http://' )
-		|| trimmedUrl.startsWith( 'https://' )
-		|| trimmedUrl.startsWith( 'blob:' )
-		|| trimmedUrl.startsWith( 'data:' )
-		|| trimmedUrl.startsWith( '/' )
-	) {
-		return trimmedUrl;
-	}
-
-	const cleanBase: string = clientEnv.PUBLIC_CLOUDINARY_BASE_URL.replace( /\/+$/, '' );
-	const cleanFile: string = trimmedUrl.replace( /^\/+/, '' );
-
-	if ( productSlug && productSlug.trim().length > 0 ) {
-		const cleanSlug: string = productSlug.trim().replace( /^\/+|\/+$/g, '' );
-		return `${ cleanBase }/products/${ cleanSlug }/${ cleanFile }`;
-	}
-
-	return `${ cleanBase }/${ cleanFile }`;
+	return rawUrl.trim();
 };
 
 export const getVariantPrimaryImage = (
