@@ -1,9 +1,7 @@
 <script lang="ts">
-	import {
-		Package,
-		Calendar,
-	} from '@lucide/svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
+	import { Calendar } from '@lucide/svelte';
+	import Badge        from '$lib/components/ui/Badge.svelte';
+	import CountBadge   from '$lib/components/ui/CountBadge.svelte';
 	import ActionButton from '$lib/components/ui/ActionButton.svelte';
 	import { COLOR_FAMILY_LABELS, type ColorItem } from '$lib/types/color';
 
@@ -34,7 +32,7 @@
 				></span>
 
 				<div class="min-w-0">
-					<h3 class="font-display font-bold text-base text-gold-500 truncate group-hover:text-rose-500 transition-colors">
+					<h3 class="font-bold text-gold-500 truncate group-hover:text-rose-500 transition-colors">
 						{ color.name }
 					</h3>
 					<span class="text-xs font-mono text-secondary uppercase">
@@ -53,10 +51,11 @@
 				{ familyLabel }
 			</Badge>
 
-			<Badge variant="rose" size="sm" class="gap-1 bg-black/40 backdrop-blur-md">
-				<Package class="w-3 h-3" />
-				<span>{ totalVariants } { totalVariants === 1 ? 'variante' : 'variantes' }</span>
-			</Badge>
+			<CountBadge
+				count={ totalVariants }
+				singular="variante"
+				plural="variantes"
+			/>
 		</div>
 	</div>
 

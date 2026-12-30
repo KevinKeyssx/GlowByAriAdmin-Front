@@ -3,9 +3,9 @@
 		Boxes,
 		BoxesLinked,
 		Plus,
-		Package,
 	} from '@lucide/svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
+	import Badge        from '$lib/components/ui/Badge.svelte';
+	import CountBadge   from '$lib/components/ui/CountBadge.svelte';
 	import ActionButton from '$lib/components/ui/ActionButton.svelte';
 	import type { CategoryWithCounts, Subcategory } from '$lib/types/category';
 
@@ -44,7 +44,7 @@
 					<Boxes class="w-5 h-5" />
 				</div>
 				<div>
-					<h3 class="font-display font-bold text-base text-gold-500 truncate max-w-[170px] group-hover:text-rose-500 transition-colors">
+					<h3 class="font-bold text-gold-500 truncate max-w-42.5 group-hover:text-rose-500 transition-colors">
 						{ category.name }
 					</h3>
 					<span class="text-xs font-mono text-secondary">
@@ -63,10 +63,11 @@
 				{ category.subcategories?.length || 0 } subcategorías
 			</span>
 
-			<Badge variant="rose" size="sm" class="gap-1 bg-black/40 backdrop-blur-md">
-				<Package class="w-3 h-3" />
-				<span>{ totalProducts } prendas</span>
-			</Badge>
+			<CountBadge
+				count={ totalProducts }
+				singular="prenda"
+				plural="prendas"
+			/>
 		</div>
 	</div>
 
@@ -97,7 +98,7 @@
 					{#each category.subcategories as sub ( sub.id )}
 						<div class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-elevated border border-border text-xs text-primary group/chip hover:border-rose-400/50 transition-colors">
 							<BoxesLinked class="w-3 h-3 text-rose-500 shrink-0" />
-							<span class="truncate max-w-[110px] font-medium">{ sub.name }</span>
+							<span class="truncate max-w-27.5 font-medium">{ sub.name }</span>
 							{#if ( sub._count?.products !== undefined && sub._count.products > 0 )}
 								<span class="text-[10px] text-muted-text font-mono">({ sub._count.products })</span>
 							{/if}

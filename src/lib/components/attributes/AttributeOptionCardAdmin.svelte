@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { Tag, Package } from '@lucide/svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
+	import { Tag }      from '@lucide/svelte';
+	import Badge        from '$lib/components/ui/Badge.svelte';
+	import CountBadge   from '$lib/components/ui/CountBadge.svelte';
 	import ActionButton from '$lib/components/ui/ActionButton.svelte';
 	import type { AttributeOption } from '$lib/types/attribute';
 
@@ -28,10 +29,11 @@
 				{ option.isActive ? 'Activa' : 'Inactiva' }
 			</Badge>
 
-			<Badge variant="rose" size="sm" class="gap-1 bg-black/40 backdrop-blur-md">
-				<Package class="w-3 h-3" />
-				<span>{ totalProducts } prendas</span>
-			</Badge>
+			<CountBadge
+				count={ totalProducts }
+				singular="prenda"
+				plural="prendas"
+			/>
 		</div>
 
 		<div class="space-y-1">
@@ -39,7 +41,7 @@
 				<span class="glow-icon-box glow-icon-box-inactive w-7 h-7 rounded-xl bg-rose-500/10 border border-rose-400/20 text-rose-500 flex items-center justify-center shrink-0">
 					<Tag class="w-3.5 h-3.5" />
 				</span>
-				<h3 class="font-display font-bold text-base text-gold-500 group-hover:text-rose-500 transition-colors truncate">
+				<h3 class="font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate">
 					{ option.displayValue }
 				</h3>
 			</div>

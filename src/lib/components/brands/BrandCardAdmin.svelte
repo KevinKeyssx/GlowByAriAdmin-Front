@@ -1,13 +1,14 @@
 <script lang="ts">
 	import {
 		Box,
-		Package,
 		Calendar,
 	} from '@lucide/svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import ActionButton from '$lib/components/ui/ActionButton.svelte';
-	import type { BrandWithCounts } from '$lib/types/brand';
 
+    import Badge                    from '$lib/components/ui/Badge.svelte';
+	import CountBadge               from '$lib/components/ui/CountBadge.svelte';
+	import ActionButton             from '$lib/components/ui/ActionButton.svelte';
+    import type { BrandWithCounts } from '$lib/types/brand';
+    
 	interface Props {
 		brand    : BrandWithCounts;
 		onEdit   : ( brand: BrandWithCounts ) => void;
@@ -31,11 +32,13 @@
 				<div class="glow-icon-box glow-icon-box-inactive w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shadow-inner">
 					<Box class="w-5 h-5" />
 				</div>
-				<div>
-					<h3 class="font-display font-bold text-base text-gold-500 truncate max-w-[170px] group-hover:text-rose-500 transition-colors">
+
+                <div>
+					<h3 class="font-bold text-gold-500 truncate max-w-42.5 group-hover:text-rose-500 transition-colors">
 						{ brand.name }
 					</h3>
-					<span class="text-xs font-mono text-secondary">
+
+                    <span class="text-xs font-mono text-secondary">
 						/{ brand.slug }
 					</span>
 				</div>
@@ -52,16 +55,17 @@
 				<span>{ new Date( brand.createdAt ).toLocaleDateString( 'es-CL' ) }</span>
 			</div>
 
-			<Badge variant="rose" size="sm" class="gap-1 bg-black/40 backdrop-blur-md">
-				<Package class="w-3 h-3" />
-				<span>{ totalProducts } { totalProducts === 1 ? 'prenda' : 'prendas' }</span>
-			</Badge>
+			<CountBadge
+				count={ totalProducts }
+				singular="prenda"
+				plural="prendas"
+			/>
 		</div>
 	</div>
 
 	<!-- Content Body -->
 	<div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-		<p class="text-xs text-secondary line-clamp-3 leading-relaxed min-h-[2.5rem]">
+		<p class="text-xs text-secondary line-clamp-3 leading-relaxed min-h-10">
 			{ brand.description || 'Sin descripción detallada para este fabricante.' }
 		</p>
 
