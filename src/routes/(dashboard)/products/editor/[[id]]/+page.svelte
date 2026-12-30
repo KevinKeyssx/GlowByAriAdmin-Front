@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { goto, beforeNavigate } from '$app/navigation';
 	import {
 		ArrowLeft,
 		Package,
@@ -23,6 +23,8 @@
 	}                   from '@tanstack/svelte-query';
 	import toast        from 'svelte-5-french-toast';
 
+	import RichTextEditor from '$lib/components/ui/RichTextEditor.svelte';
+
 	import {
 		mapDraftPoolToSelectable,
 		mapLivePoolToSelectable,
@@ -36,12 +38,6 @@
 		updateProduct,
 		addProductPoolImages,
 		removeProductPoolImage,
-		createVariant,
-		updateVariant,
-		deleteVariant,
-		addVariantImage,
-		updateVariantImage,
-		removeVariantImage,
 		deleteAllProductVariants,
 		type CreateProductDto,
 		type CreateProductFormPayload,
@@ -204,6 +200,16 @@
 	let draftPoolImages = $state<DraftPoolImage[]>( [] );
 	let draftVariants   = $state<DraftVariantItem[]>( [] );
 
+	// Estado local diferido (solo en modo Edición: pool físico inmediato, variantes/asignaciones locales)
+	let editablePoolImages = $state<ProductImagePoolItem[]>( [] );
+	let editableVariants   = $state<ProductVariantWithImages[]>( [] );
+
+	// Detección de cambios sin guardar (Dirty state)
+	let initialSnapshot      = $state<string>( '' );
+	let isUnsavedModalOpen   = $state<boolean>( false );
+	let pendingNavigationUrl = $state<string | null>( null );
+	let allowNavigation      = $state<boolean>( false );
+
 	// Control de hidratación única por productId
 	let hydratedProductId = $state<string | null>( null );
 
@@ -238,6 +244,131 @@
 	let isSavingAttrOption      = $state<boolean>( false );
 
 
+	const cloneVariant = ( v: ProductVariantWithImages ): ProductVariantWithImages => ({
+		...v,
+		size         : { ...v.size },
+		color        : { ...v.color },
+		primaryImage : v.primaryImage ? { ...v.primaryImage } : null,
+		images       : ( v.images || [] ).map( ( img ) => ({ ...img }) ),
+	});
+
+	const buildEditorSnapshot = (): string => {
+		const baseState = {
+			name               : name.trim(),
+			description        : description.trim(),
+			gender,
+			basePrice          : basePrice.trim(),
+			discountPrice      : discountPrice.trim(),
+			brandId,
+			subcategoryId,
+			keywords           : [ ...keywords ].map( ( k: string ): string => k.trim() ),
+			isFeatured,
+			isActive,
+			selectedOptionIds  : [ ...selectedOptionIds ].sort(),
+		};
+
+		if ( isEditMode ) {
+			const normalizedVariants = editableVariants.map( ( v: ProductVariantWithImages ) => ({
+				id            : v.id,
+				sku           : v.sku.trim(),
+				sizeId        : v.size.id,
+				colorId       : v.color.id,
+				stock         : Math.max( 0, Math.round( Number( v.stock ) || 0 ) ),
+				price         : v.price !== null && v.price !== undefined ? Math.round( Number( v.price ) ) : null,
+				discountPrice : v.discountPrice !== null && v.discountPrice !== undefined ? Math.round( Number( v.discountPrice ) ) : null,
+				images        : [ ...( v.images || [] ) ]
+					.sort( ( a, b ): number => a.position - b.position )
+					.map( ( img, idx: number ) => ({
+						imageId   : img.id,
+						position  : idx,
+						isPrimary : Boolean( img.isPrimary ),
+					}) ),
+			}) );
+
+			return JSON.stringify({ ...baseState, variants : normalizedVariants });
+		}
+
+		const normalizedDraftPool = draftPoolImages.map( ( img: DraftPoolImage ) => ({
+			tempId  : img.tempId,
+			altText : img.altText.trim(),
+		}) );
+
+		const normalizedDraftVariants = draftVariants.map( ( v: DraftVariantItem ) => ({
+			localId       : v.localId,
+			sku           : v.sku.trim(),
+			sizeId        : v.sizeId,
+			colorId       : v.colorId,
+			stock         : Math.max( 0, Math.round( Number( v.stock ) || 0 ) ),
+			price         : v.price,
+			discountPrice : v.discountPrice,
+			images        : [ ...v.images ]
+				.sort( ( a, b ): number => a.position - b.position )
+				.map( ( img, idx: number ) => ({
+					tempId    : img.tempId,
+					position  : idx,
+					isPrimary : Boolean( img.isPrimary ),
+				}) ),
+		}) );
+
+		return JSON.stringify({
+			...baseState,
+			draftPoolImages : normalizedDraftPool,
+			draftVariants   : normalizedDraftVariants,
+		});
+	};
+
+	const currentSnapshot = $derived<string>( buildEditorSnapshot() );
+	const hasUnsavedChanges = $derived<boolean>(
+		initialSnapshot !== '' && currentSnapshot !== initialSnapshot
+	);
+
+	const requestExitNavigation = ( targetUrl: string ): void => {
+		if ( hasUnsavedChanges ) {
+			pendingNavigationUrl = targetUrl;
+			isUnsavedModalOpen   = true;
+			return;
+		}
+
+		allowNavigation = true;
+		void goto( targetUrl );
+	};
+
+	const handleConfirmDiscardAndExit = async (): Promise<void> => {
+		const target: string = pendingNavigationUrl || '/products';
+		isUnsavedModalOpen   = false;
+		pendingNavigationUrl = null;
+		allowNavigation      = true;
+		await goto( target );
+	};
+
+	beforeNavigate( ( navigation ): void => {
+		if ( !hasUnsavedChanges || allowNavigation || isSavingGlobal ) {
+			return;
+		}
+
+		if ( navigation.to?.url ) {
+			navigation.cancel();
+			pendingNavigationUrl = `${ navigation.to.url.pathname }${ navigation.to.url.search }${ navigation.to.url.hash }`;
+			isUnsavedModalOpen   = true;
+		}
+	});
+
+	$effect( () => {
+		if ( typeof window === 'undefined' || !hasUnsavedChanges ) {
+			return;
+		}
+
+		const onBeforeUnload = ( e: BeforeUnloadEvent ): void => {
+			e.preventDefault();
+			e.returnValue = '';
+		};
+
+		window.addEventListener( 'beforeunload', onBeforeUnload );
+		return (): void => {
+			window.removeEventListener( 'beforeunload', onBeforeUnload );
+		};
+	});
+
     const resetCreateForm = (): void => {
 		for ( const img of draftPoolImages ) {
 			URL.revokeObjectURL( img.previewUrl );
@@ -257,7 +388,11 @@
 		selectedOptionIds  = [];
 		draftPoolImages    = [];
 		draftVariants      = [];
+		editablePoolImages = [];
+		editableVariants   = [];
 		hydratedProductId  = null;
+		allowNavigation    = false;
+		initialSnapshot    = buildEditorSnapshot();
 	};
 
 
@@ -265,6 +400,8 @@
 		if ( !isEditMode ) {
 			if ( hydratedProductId !== null ) {
 				resetCreateForm();
+			} else if ( initialSnapshot === '' ) {
+				initialSnapshot = buildEditorSnapshot();
 			}
 
             return;
@@ -284,13 +421,17 @@
 		brandId            = loaded.brandId || loaded.brand?.id || '';
 		subcategoryId      = loaded.subcategoryId || loaded.subcategory?.id || '';
 		selectedCategoryId = loaded.category?.id || loaded.subcategory?.categoryId || '';
-		keywords           = loaded.searchKeywords || [];
+		keywords           = [ ...( loaded.searchKeywords || [] ) ];
 		isFeatured         = loaded.isFeatured;
 		isActive           = loaded.isActive;
 		selectedOptionIds  = ( loaded.attributes || [] )
 			.map( ( attr ): string | undefined => attr.option?.id )
 			.filter( ( id ): id is string => Boolean( id ) );
+		editablePoolImages = ( loaded.images || [] ).map( ( img: ProductImagePoolItem ): ProductImagePoolItem => ({ ...img }) );
+		editableVariants   = ( loaded.variants || [] ).map( cloneVariant );
 		hydratedProductId  = loaded.id;
+		allowNavigation    = false;
+		initialSnapshot    = buildEditorSnapshot();
 	});
 
 	// Si las categorías llegan después de hydrated, asegurar selectedCategoryId desde subcategoryId
@@ -356,14 +497,10 @@
 	];
 
 
-    const livePoolImages = $derived<ProductImagePoolItem[]>(
-		productQuery.data?.images || []
-	);
+    const livePoolImages = $derived<ProductImagePoolItem[]>( editablePoolImages );
 
 
-    const liveVariants = $derived<ProductVariantWithImages[]>(
-		productQuery.data?.variants || []
-	);
+    const liveVariants = $derived<ProductVariantWithImages[]>( editableVariants );
 
 
     const poolPhotos = $derived<SelectablePoolPhoto[]>(
@@ -519,7 +656,11 @@
 		},
 		onSuccess : async ( created: ProductWithRelations ): Promise<void> => {
 			toast.success( `Producto "${ created.name }" creado correctamente` );
-			await queryClient.invalidateQueries({ queryKey: [ 'products' ] });
+			allowNavigation = true;
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey : [ 'products' ] }),
+				queryClient.invalidateQueries({ queryKey : [ 'dashboard' ] }),
+			]);
 			await goto( '/products' );
 		},
 		onError : ( err: unknown ): void => {
@@ -535,7 +676,13 @@
 		onSuccess : async ( updated: ProductWithRelations ): Promise<void> => {
 			toast.success( `Producto "${ updated.name }" actualizado` );
 			queryClient.setQueryData( [ 'product-editor', updated.id ], updated );
-			await queryClient.invalidateQueries({ queryKey: [ 'products' ] });
+			editablePoolImages = ( updated.images || [] ).map( ( img: ProductImagePoolItem ): ProductImagePoolItem => ({ ...img }) );
+			editableVariants   = ( updated.variants || [] ).map( cloneVariant );
+			initialSnapshot    = buildEditorSnapshot();
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey : [ 'products' ] }),
+				queryClient.invalidateQueries({ queryKey : [ 'dashboard' ] }),
+			]);
 		},
 		onError : ( err: unknown ): void => {
 			toast.error( err instanceof Error ? err.message : 'No se pudo actualizar el producto' );
@@ -550,11 +697,21 @@
 	};
 
 
+    const hasPlainTextContent = ( html: string ): boolean => {
+		const plainText: string = html
+			.replace( /<[^>]+>/g, ' ' )
+			.replace( /&nbsp;/gi, ' ' )
+			.replace( /\s+/g, ' ' )
+			.trim();
+		return plainText.length > 0;
+	};
+
+
     const handleSubmitProduct = async (): Promise<void> => {
 		const numericBasePrice      : number = Number( basePrice );
 		const numericDiscountPrice  : number = Number( discountPrice );
 
-		if ( !name.trim() || !description.trim() || !brandId || !subcategoryId || !basePrice.trim() || Number.isNaN( numericBasePrice ) || numericBasePrice <= 0 ) {
+		if ( !name.trim() || !hasPlainTextContent( description ) || !brandId || !subcategoryId || !basePrice.trim() || Number.isNaN( numericBasePrice ) || numericBasePrice <= 0 ) {
 			toast.error( 'Completa todos los campos obligatorios en Información General' );
 			return;
 		}
@@ -612,9 +769,25 @@
 				isFeatured,
 				isActive,
 				attributeOptionIds : selectedOptionIds,
+				variants           : editableVariants.map( ( v: ProductVariantWithImages ) => ({
+					...( v.id.startsWith( 'new_' ) ? {} : { id : v.id } ),
+					sku           : v.sku.trim(),
+					sizeId        : v.size.id,
+					colorId       : v.color.id,
+					stock         : Math.max( 0, Math.round( Number( v.stock ) || 0 ) ),
+					price         : v.price !== null && v.price !== undefined && v.price >= 0 ? Math.round( Number( v.price ) ) : null,
+					discountPrice : v.discountPrice !== null && v.discountPrice !== undefined && v.discountPrice >= 0 ? Math.round( Number( v.discountPrice ) ) : null,
+					images        : [ ...( v.images || [] ) ]
+						.sort( ( a, b ): number => a.position - b.position )
+						.map( ( img, idx: number ) => ({
+							imageId   : img.id,
+							position  : idx,
+							isPrimary : Boolean( img.isPrimary ),
+						}) ),
+				}) ),
 			};
 
-			await updateProductMutation.mutateAsync({ id: productId, dto });
+			await updateProductMutation.mutateAsync({ id : productId, dto });
 		}
 	};
 
@@ -653,18 +826,16 @@
 		});
 	};
 
-	// Handlers Live Pool (Edición)
+	// Handlers Live Pool (Edición — físicos inmediatos contra FileManager/Cloudinary sin perder cambios locales)
 	const handleUploadToLivePool = async ( files: File[], altTexts: string[] ): Promise<void> => {
 		if ( !productId ) return;
 
-        isUploadingPool = true;
+		isUploadingPool = true;
 
-        try {
-			await addProductPoolImages( productId, files, altTexts );
-
-            toast.success( `${ files.length } imagen(es) agregadas al pool` );
-
-            await refreshEditorProduct();
+		try {
+			const createdImages: ProductImagePoolItem[] = await addProductPoolImages( productId, files, altTexts );
+			editablePoolImages = [ ...editablePoolImages, ...createdImages ];
+			toast.success( `${ createdImages.length } imagen(es) agregadas al pool` );
 		} catch ( err: unknown ) {
 			toast.error( err instanceof Error ? err.message : 'Error al subir imágenes al pool' );
 			throw err;
@@ -674,17 +845,34 @@
 	};
 
 
-    const handleDeleteLiveImage = async ( imageId: string ): Promise<void> => {
+	const handleDeleteLiveImage = async ( imageId: string ): Promise<void> => {
 		if ( !productId ) return;
 
-        deletingImageId = imageId;
+		deletingImageId = imageId;
 
-        try {
+		try {
 			await removeProductPoolImage( productId, imageId );
 
-            toast.success( 'Imagen eliminada del pool y Cloudinary' );
+			editablePoolImages = editablePoolImages.filter( ( img: ProductImagePoolItem ): boolean => img.id !== imageId );
+			editableVariants   = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+				const remaining = ( v.images || [] )
+					.filter( ( img ): boolean => img.id !== imageId )
+					.sort( ( a, b ): number => a.position - b.position )
+					.map( ( img, idx: number ) => ({ ...img, position : idx }) );
 
-            await refreshEditorProduct();
+				if ( remaining.length > 0 && !remaining.some( ( img ): boolean => img.isPrimary ) ) {
+					remaining[ 0 ] = { ...remaining[ 0 ], isPrimary : true };
+				}
+
+				const primaryImage = remaining.find( ( img ): boolean => img.isPrimary ) ?? remaining[ 0 ] ?? null;
+				return {
+					...v,
+					images : remaining,
+					primaryImage,
+				};
+			});
+
+			toast.success( 'Imagen eliminada del pool y Cloudinary' );
 		} catch ( err: unknown ) {
 			toast.error( err instanceof Error ? err.message : 'Error al eliminar imagen' );
 		} finally {
@@ -692,141 +880,252 @@
 		}
 	};
 
-	// Handlers Live Variants (Edición)
-	const handleCreateLiveVariants = async ( payloads: CreateExistingVariantPayload[] ): Promise<void> => {
-		isMutatingVariant = true;
+	// Handlers Local Variants (Edición — 100% en memoria hasta presionar Guardar cambios)
+	const normalizeVariantGallery = ( variantImages: ProductVariantWithImages['images'] ): {
+		images       : ProductVariantWithImages['images'];
+		primaryImage : ProductVariantWithImages['primaryImage'];
+	} => {
+		const sorted = [ ...( variantImages || [] ) ]
+			.sort( ( a, b ): number => a.position - b.position )
+			.map( ( img, idx: number ) => ({ ...img, position : idx }) );
 
-        try {
-			for ( const payload of payloads ) {
-				await createVariant( payload );
+		if ( sorted.length > 0 && !sorted.some( ( img ): boolean => img.isPrimary ) ) {
+			sorted[ 0 ] = { ...sorted[ 0 ], isPrimary : true };
+		}
+
+		const primaryImage = sorted.find( ( img ): boolean => img.isPrimary ) ?? sorted[ 0 ] ?? null;
+		return {
+			images : sorted,
+			primaryImage,
+		};
+	};
+
+	const handleCreateLiveVariants = async ( payloads: CreateExistingVariantPayload[] ): Promise<void> => {
+		const createdLocal: ProductVariantWithImages[] = [];
+
+		for ( const payload of payloads ) {
+			const colorObj: ColorItem | undefined = ( colorsQuery.data ?? [] ).find( ( c: ColorItem ): boolean => c.id === payload.colorId );
+			const sizeObj: SizeItem | undefined   = ( sizesQuery.data ?? [] ).find( ( s: SizeItem ): boolean => s.id === payload.sizeId );
+
+			if ( !colorObj || !sizeObj ) {
+				continue;
 			}
 
-            toast.success( `${ payloads.length } variante(s) agregada(s)` );
+			const rawImages = ( payload.images || [] )
+				.map( ( link, idx: number ) => {
+					const poolItem: ProductImagePoolItem | undefined = editablePoolImages.find(
+						( p: ProductImagePoolItem ): boolean => p.id === link.imageId
+					);
+					if ( !poolItem ) {
+						return null;
+					}
+					return {
+						id        : poolItem.id,
+						url       : poolItem.url,
+						altText   : poolItem.altText ?? null,
+						position  : link.position ?? idx,
+						isPrimary : Boolean( link.isPrimary ),
+					};
+				})
+				.filter( ( item ): item is NonNullable<typeof item> => item !== null );
 
-            await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al crear variante' );
-		} finally {
-			isMutatingVariant = false;
+			const { images, primaryImage } = normalizeVariantGallery( rawImages );
+
+			createdLocal.push({
+				id            : `new_${ crypto.randomUUID() }`,
+				productId     : productId || '',
+				sku           : payload.sku,
+				size          : {
+					id        : sizeObj.id,
+					name      : sizeObj.name,
+					sortOrder : sizeObj.sortOrder,
+				},
+				color         : {
+					id          : colorObj.id,
+					name        : colorObj.name,
+					colorFamily : colorObj.colorFamily,
+					hex         : colorObj.hex,
+				},
+				stock         : Math.max( 0, Number( payload.stock ) || 0 ),
+				price         : payload.price ?? null,
+				discountPrice : payload.discountPrice ?? null,
+				primaryImage,
+				images,
+			});
+		}
+
+		if ( createdLocal.length > 0 ) {
+			editableVariants = [ ...editableVariants, ...createdLocal ];
+			toast.success( `${ createdLocal.length } variante(s) agregada(s) (pendiente de guardar)` );
 		}
 	};
 
 
-    const handleUpdateLiveVariant = async (
+	const handleUpdateLiveVariant = async (
 		variantId : string,
 		payload   : UpdateExistingVariantPayload
 	): Promise<void> => {
-		savingVariantId = variantId;
+		editableVariants = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+			if ( v.id !== variantId ) {
+				return v;
+			}
 
-        try {
-			await updateVariant( variantId, payload );
-
-            toast.success( 'Variante actualizada' );
-
-            await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al actualizar variante' );
-		} finally {
-			savingVariantId = null;
-		}
+			return {
+				...v,
+				sku           : payload.sku !== undefined ? payload.sku : v.sku,
+				stock         : payload.stock !== undefined ? payload.stock : v.stock,
+				price         : payload.price !== undefined ? payload.price : v.price,
+				discountPrice : payload.discountPrice !== undefined ? payload.discountPrice : v.discountPrice,
+			};
+		});
 	};
 
 
-    const handleDeleteLiveVariant = async ( variantId: string ): Promise<void> => {
-		savingVariantId = variantId;
-
-        try {
-			await deleteVariant( variantId );
-
-            toast.success( 'Variante eliminada' );
-
-            await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al eliminar variante' );
-		} finally {
-			savingVariantId = null;
-		}
+	const handleDeleteLiveVariant = async ( variantId: string ): Promise<void> => {
+		editableVariants = editableVariants.filter( ( v: ProductVariantWithImages ): boolean => v.id !== variantId );
+		toast.success( 'Variante removida (pendiente de guardar)' );
 	};
 
 
-    const handleLinkLiveVariantImg = async (
+	const handleLinkLiveVariantImg = async (
 		variantId : string,
 		imageId   : string,
 		isPrimary : boolean = false,
 		position  : number = 0
 	): Promise<void> => {
-		try {
-			await addVariantImage( variantId, { imageId, isPrimary, position });
-			await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al vincular imagen' );
+		const poolItem: ProductImagePoolItem | undefined = editablePoolImages.find(
+			( img: ProductImagePoolItem ): boolean => img.id === imageId
+		);
+		if ( !poolItem ) {
+			return;
 		}
-	};
 
-
-    const handleUpdateLiveVariantImg = async (
-		variantId : string,
-		imageId   : string,
-		payload   : { position?: number; isPrimary?: boolean }
-	): Promise<void> => {
-		try {
-			await updateVariantImage( variantId, imageId, payload );
-			await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al actualizar imagen de variante' );
-		}
-	};
-
-
-    const handleUnlinkLiveVariantImg = async ( variantId: string, imageId: string ): Promise<void> => {
-		try {
-			await removeVariantImage( variantId, imageId );
-
-            await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al desvincular imagen' );
-		}
-	};
-
-
-    const handleApplyImagesToColor = async (
-		variantIds     : string[],
-		imageIds       : string[],
-		primaryImageId : string | null
-	): Promise<void> => {
-		isMutatingVariant = true;
-
-        try {
-			const targetPrimary: string = primaryImageId && imageIds.includes( primaryImageId )
-				? primaryImageId
-				: imageIds[ 0 ];
-
-			for ( const vId of variantIds ) {
-				const variant: ProductVariantWithImages | undefined = liveVariants.find(
-					( item: ProductVariantWithImages ): boolean => item.id === vId
-				);
-
-                const currentIds: Set<string> = new Set( ( variant?.images || [] ).map( ( i ): string => i.id ) );
-
-				for ( let idx: number = 0; idx < imageIds.length; idx++ ) {
-					const imgId: string   = imageIds[ idx ];
-					const isPrim: boolean = imgId === targetPrimary;
-
-					if ( currentIds.has( imgId ) ) {
-						await updateVariantImage( vId, imgId, { position: idx, isPrimary: isPrim });
-					} else {
-						await addVariantImage( vId, { imageId: imgId, position: idx, isPrimary: isPrim });
-					}
-				}
+		editableVariants = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+			if ( v.id !== variantId ) {
+				return v;
 			}
 
-			toast.success( 'Fotografías aplicadas a todo el color' );
+			if ( ( v.images || [] ).some( ( img ): boolean => img.id === imageId ) ) {
+				return v;
+			}
 
-            await refreshEditorProduct();
-		} catch ( err: unknown ) {
-			toast.error( err instanceof Error ? err.message : 'Error al aplicar fotos al color' );
-		} finally {
-			isMutatingVariant = false;
+			const existingImages = isPrimary
+				? ( v.images || [] ).map( ( img ) => ({ ...img, isPrimary : false }) )
+				: [ ...( v.images || [] ) ];
+
+			const nextRaw = [
+				...existingImages,
+				{
+					id        : poolItem.id,
+					url       : poolItem.url,
+					altText   : poolItem.altText ?? null,
+					position,
+					isPrimary : isPrimary || existingImages.length === 0,
+				},
+			];
+
+			const { images, primaryImage } = normalizeVariantGallery( nextRaw );
+			return { ...v, images, primaryImage };
+		});
+	};
+
+
+	const handleUpdateLiveVariantImg = async (
+		variantId : string,
+		imageId   : string,
+		payload   : { position? : number; isPrimary? : boolean }
+	): Promise<void> => {
+		editableVariants = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+			if ( v.id !== variantId ) {
+				return v;
+			}
+
+			let nextRaw = [ ...( v.images || [] ) ].sort( ( a, b ): number => a.position - b.position );
+
+			if ( payload.isPrimary ) {
+				nextRaw = nextRaw.map( ( img ) => ({
+					...img,
+					isPrimary : img.id === imageId,
+				}) );
+			}
+
+			if ( payload.position !== undefined ) {
+				const fromIdx: number            = nextRaw.findIndex( ( img ): boolean => img.id === imageId );
+				const toIdx: number              = payload.position;
+				const movedToOrFromFirst: boolean = fromIdx >= 0 && toIdx >= 0 && toIdx < nextRaw.length && fromIdx !== toIdx && ( fromIdx === 0 || toIdx === 0 );
+
+				if ( fromIdx >= 0 && toIdx >= 0 && toIdx < nextRaw.length && fromIdx !== toIdx ) {
+					const [ moved ] = nextRaw.splice( fromIdx, 1 );
+					nextRaw.splice( toIdx, 0, moved );
+				}
+
+				nextRaw = nextRaw.map( ( img, idx: number ) => ({
+					...img,
+					position  : idx,
+					isPrimary : movedToOrFromFirst ? idx === 0 : img.isPrimary,
+				}) );
+			}
+
+			const { images, primaryImage } = normalizeVariantGallery( nextRaw );
+			return { ...v, images, primaryImage };
+		});
+	};
+
+
+	const handleUnlinkLiveVariantImg = async ( variantId: string, imageId: string ): Promise<void> => {
+		editableVariants = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+			if ( v.id !== variantId ) {
+				return v;
+			}
+
+			const remaining = ( v.images || [] ).filter( ( img ): boolean => img.id !== imageId );
+			const { images, primaryImage } = normalizeVariantGallery( remaining );
+			return { ...v, images, primaryImage };
+		});
+	};
+
+
+	const handleApplyImagesToColor = async (
+		variantIds     : string[],
+		imageIds       : string[],
+		primaryImageId : string | null,
+		silent         : boolean = false
+	): Promise<void> => {
+		const targetPrimary: string = primaryImageId && imageIds.includes( primaryImageId )
+			? primaryImageId
+			: imageIds[ 0 ];
+
+		const variantIdSet: Set<string> = new Set( variantIds );
+
+		editableVariants = editableVariants.map( ( v: ProductVariantWithImages ): ProductVariantWithImages => {
+			if ( !variantIdSet.has( v.id ) ) {
+				return v;
+			}
+
+			const nextRaw = imageIds
+				.map( ( imgId: string, idx: number ) => {
+					const poolItem: ProductImagePoolItem | undefined = editablePoolImages.find(
+						( p: ProductImagePoolItem ): boolean => p.id === imgId
+					);
+					if ( !poolItem ) {
+						return null;
+					}
+					return {
+						id        : poolItem.id,
+						url       : poolItem.url,
+						altText   : poolItem.altText ?? null,
+						position  : idx,
+						isPrimary : imgId === targetPrimary,
+					};
+				})
+				.filter( ( item ): item is NonNullable<typeof item> => item !== null );
+
+			const { images, primaryImage } = normalizeVariantGallery( nextRaw );
+			return { ...v, images, primaryImage };
+		});
+
+		if ( !silent ) {
+			toast.success( 'Fotografías aplicadas al color (pendiente de guardar)' );
 		}
 	};
 
@@ -1314,7 +1613,7 @@
 			</button>
 
 			<div class="flex flex-wrap items-center gap-3">
-				<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500 flex items-center gap-2.5">
+				<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500 flex items-center gap-2.5">
 					<Sparkles class="w-6 h-6 text-rose-500" />
 					<span>{ isEditMode ? ( name || 'Editar Producto' ) : 'Crear Nuevo Producto' }</span>
 				</h1>
@@ -1396,7 +1695,7 @@
 		<!-- SECCIÓN 1: INFORMACIÓN GENERAL, PRECIOS Y PALABRAS CLAVE -->
 		<section class="p-6 rounded-3xl bg-subtle border border-border space-y-5">
 			<div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-				<h2 class="font-display font-bold sm:text-lg text-gold-500 flex items-center gap-2">
+				<h2 class="font-bold sm:text-lg text-gold-500 flex items-center gap-2">
 					<Package class="w-4 h-4 text-rose-500" />
 					<span>Información General del Producto</span>
 				</h2>
@@ -1449,19 +1748,12 @@
 				/>
 			</div>
 
-			<div class="w-full flex flex-col gap-1.5">
-				<label for="ed-desc" class="block text-xs font-semibold text-secondary leading-4">
-					Descripción *
-				</label>
-				<textarea
-					id="ed-desc"
-					rows="4"
-					required
-					bind:value={ description }
-					placeholder="Detalles sobre el diseño, caída, materiales y ocasión de uso..."
-					class="glow-field w-full px-4 py-3 rounded-2xl bg-elevated border border-border text-sm text-primary placeholder:text-muted-text resize-y"
-				></textarea>
-			</div>
+			<RichTextEditor
+				id="ed-desc"
+				label="Descripción *"
+				bind:value={ description }
+				placeholder="Detalles sobre el diseño, caída, materiales, cuidados o tabla de medidas..."
+			/>
 
 			<!-- Marca con creación rápida -->
 			<div class="p-4 rounded-2xl bg-elevated/40 border border-border space-y-3">
@@ -1665,7 +1957,7 @@
 		<section class="p-6 rounded-3xl bg-subtle border border-border space-y-5">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="space-y-1">
-					<h2 class="font-display font-bold sm:text-lg text-gold-500 flex items-center gap-2">
+					<h2 class="font-bold sm:text-lg text-gold-500 flex items-center gap-2">
 						<Sliders class="w-4 h-4 text-rose-500" />
 						<span>Especificaciones y Atributos del Producto ({ selectedOptionIds.length })</span>
 					</h2>
@@ -1818,12 +2110,19 @@
 					</span>
 				</div>
 
-				<div class="flex items-center gap-3 shrink-0">
+				<div class="flex flex-wrap items-center gap-3 shrink-0">
+					{#if ( hasUnsavedChanges )}
+						<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-[11px] font-bold text-amber-500">
+							<AlertTriangle class="w-3.5 h-3.5" />
+							<span>Cambios sin guardar</span>
+						</span>
+					{/if}
+
 					<Button
 						type="button"
 						variant="secondary"
 						size="md"
-						onclick={ () => goto( '/products' ) }
+						onclick={ () => requestExitNavigation( '/products' ) }
 					>
 						Cancelar
 					</Button>
@@ -1841,7 +2140,7 @@
 							<span>{ isEditMode ? 'Guardando...' : 'Creando...' }</span>
 						{:else}
 							<Save class="w-4 h-4" />
-							<span>{ isEditMode ? 'Guardar Información y Atributos' : 'Crear Producto Completo' }</span>
+							<span>{ isEditMode ? 'Guardar cambios' : 'Crear Producto Completo' }</span>
 						{/if}
 					</Button>
 				</div>
@@ -1849,6 +2148,62 @@
 		</div>
 	{/if}
 </div>
+
+<!-- Modal de confirmación para cambios sin guardar -->
+{#if ( isUnsavedModalOpen )}
+	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+		<div class="glow-surface-panel relative w-full max-w-md bg-elevated border rounded-3xl p-6 space-y-5">
+			<div class="flex items-center justify-between pb-4 border-b border-border">
+				<div class="flex items-center gap-3">
+					<div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+						<AlertTriangle class="w-5 h-5" />
+					</div>
+					<div>
+						<h3 class="font-bold text-lg text-gold-500">
+							Cambios sin guardar
+						</h3>
+						<p class="text-xs text-secondary">
+							Tienes modificaciones pendientes en este producto
+						</p>
+					</div>
+				</div>
+
+				<button
+					type="button"
+					onclick={ () => { isUnsavedModalOpen = false; pendingNavigationUrl = null; } }
+					class="p-2 text-secondary hover:text-primary rounded-xl hover:bg-subtle transition-colors cursor-pointer"
+					aria-label="Cerrar modal"
+				>
+					<X class="w-4 h-4" />
+				</button>
+			</div>
+
+			<p class="text-xs text-secondary leading-relaxed">
+				Si sales ahora sin presionar <strong class="text-gold-500">Guardar cambios</strong>, perderás todas las ediciones realizadas en los datos, variantes y asignación de imágenes.
+			</p>
+
+			<div class="flex items-center justify-end gap-3 pt-3 border-t border-border">
+				<Button
+					type="button"
+					variant="secondary"
+					size="md"
+					onclick={ () => { isUnsavedModalOpen = false; pendingNavigationUrl = null; } }
+				>
+					Seguir editando
+				</Button>
+
+				<Button
+					type="button"
+					variant="danger"
+					size="md"
+					onclick={ handleConfirmDiscardAndExit }
+				>
+					Descartar y salir
+				</Button>
+			</div>
+		</div>
+	</div>
+{/if}
 
 <!-- Modal de confirmación para limpieza masiva al cambiar a subcategoría incompatible -->
 {#if ( pendingSubcatResetTarget )}
@@ -1860,7 +2215,7 @@
 						<AlertTriangle class="w-5 h-5" />
 					</div>
 					<div>
-						<h3 class="font-display font-bold text-lg text-gold-500">
+						<h3 class="font-bold text-lg text-gold-500">
 							Tallas Incompatibles
 						</h3>
 						<p class="text-xs text-secondary">
