@@ -202,10 +202,13 @@
 				return;
 			}
 
-            isDown          = true;
+			isDown          = true;
 			hasDragged      = false;
 			startX          = e.clientX;
 			startScrollLeft = node.scrollLeft;
+
+			window.addEventListener( 'mousemove', onMouseMove );
+			window.addEventListener( 'mouseup', onMouseUp );
 		};
 
 		const onMouseMove = ( e: MouseEvent ): void => {
@@ -213,28 +216,31 @@
 				return;
 			}
 
-            const dx: number = e.clientX - startX;
+			const dx: number = e.clientX - startX;
 
-            if ( !hasDragged && Math.abs( dx ) > DRAG_THRESHOLD ) {
+			if ( !hasDragged && Math.abs( dx ) > DRAG_THRESHOLD ) {
 				hasDragged = true;
 
-                node.classList.add( 'cursor-grabbing' );
+				node.classList.add( 'cursor-grabbing' );
 				node.classList.remove( 'cursor-grab' );
 			}
 
-            if ( hasDragged ) {
+			if ( hasDragged ) {
 				node.scrollLeft = startScrollLeft - dx;
 			}
 		};
 
 		const onMouseUp = (): void => {
+			window.removeEventListener( 'mousemove', onMouseMove );
+			window.removeEventListener( 'mouseup', onMouseUp );
+
 			if ( !isDown ) {
 				return;
 			}
 
-            isDown = false;
+			isDown = false;
 
-            node.classList.remove( 'cursor-grabbing' );
+			node.classList.remove( 'cursor-grabbing' );
 			node.classList.add( 'cursor-grab' );
 
 			if ( hasDragged ) {
@@ -242,7 +248,7 @@
 					clearTimeout( dragTimer );
 				}
 
-                dragTimer = setTimeout( (): void => {
+				dragTimer = setTimeout( (): void => {
 					hasDragged = false;
 				}, 80 );
 			}
@@ -252,7 +258,7 @@
 			if ( e.deltaY !== 0 ) {
 				e.preventDefault();
 
-                node.scrollLeft += e.deltaY;
+				node.scrollLeft += e.deltaY;
 			}
 		};
 
@@ -262,7 +268,7 @@
 				e.stopPropagation();
 				e.stopImmediatePropagation();
 
-                hasDragged = false;
+				hasDragged = false;
 			}
 		};
 
@@ -271,8 +277,6 @@
 		};
 
 		node.addEventListener( 'mousedown', onMouseDown );
-		window.addEventListener( 'mousemove', onMouseMove );
-		window.addEventListener( 'mouseup', onMouseUp );
 		node.addEventListener( 'wheel', onWheel, ({ passive: false }) );
 		node.addEventListener( 'click', onCaptureClick, true );
 		node.addEventListener( 'dragstart', onDragStart );
@@ -435,7 +439,7 @@
 			</div>
 
 			<Tooltip text={ product.name }>
-				<h3 class="font-display font-bold text-sm text-gold-500 group-hover:text-rose-500 transition-colors line-clamp-1">
+				<h3 class="font-bold text-sm text-gold-500 group-hover:text-rose-500 transition-colors line-clamp-1">
 					{ product.name }
 				</h3>
 			</Tooltip>
