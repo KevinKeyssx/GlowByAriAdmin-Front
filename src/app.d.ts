@@ -1,24 +1,21 @@
 /// <reference types="@sveltejs/kit" />
 
-declare module '$app/environment' {
-	export const browser: boolean;
-	export const dev: boolean;
-	export const building: boolean;
-	export const version: string;
-}
-
 declare global {
 	namespace App {
+		interface AdminSessionUser {
+			id        : string;
+			email     : string;
+			name      : string;
+			avatarUrl : string | null;
+			role      : 'SUPER_ADMIN' | 'ADMIN' | 'CUSTOMER';
+			isActive  : boolean;
+		}
+
 		// interface Error {}
 		interface Locals {
-			user    : {
-				id        : string;
-				email     : string;
-				name      : string;
-				avatarUrl : string | null;
-				role      : string;
-			} | null;
-			session : unknown | null;
+			authSession : unknown | null;
+			authEmail   : string | null;
+			adminUser   : AdminSessionUser | null;
 		}
 		// interface PageData {}
 		// interface PageState {}
