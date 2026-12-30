@@ -79,7 +79,7 @@
 						<Ruler class="w-5 h-5" />
 					</div>
 					<div>
-						<h3 class="font-display font-bold text-lg text-gold-500">
+						<h3 class="font-bold text-lg text-gold-500">
 							{ size ? 'Editar Talla' : 'Nueva Talla' }
 						</h3>
 						<p class="text-xs text-secondary">

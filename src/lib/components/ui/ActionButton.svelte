@@ -69,12 +69,12 @@
 	const deleteVariantClasses = $derived.by<string>( (): string => {
 		switch ( variant ) {
 			case 'overlay':
-				return 'bg-black/60 hover:bg-linear-to-br hover:from-rose-600 hover:to-rose-500 text-white shadow-lg backdrop-blur-md border border-white/15 hover:border-rose-300/50 hover:shadow-[0_0_16px_rgba(225,29,72,0.5)]';
+				return 'bg-red-600/75 hover:bg-linear-to-br hover:from-red-600 hover:to-red-500 text-white shadow-lg backdrop-blur-md border border-red-300/35 hover:border-red-200/60 hover:shadow-[0_0_18px_rgba(239,68,68,0.65)]';
 			case 'inline':
-				return 'glow-pill-soft-hover border border-transparent text-secondary hover:text-rose-600';
+				return 'border border-transparent text-red-500/85 hover:text-red-500 hover:bg-red-500/12 hover:border-red-500/35 hover:shadow-[0_0_12px_rgba(239,68,68,0.25)]';
 			case 'default':
 			default:
-				return 'glow-pill-soft-hover bg-elevated text-secondary hover:text-rose-600 border border-border shadow-sm';
+				return 'glow-danger-icon border shadow-sm';
 		}
 	});
 </script>

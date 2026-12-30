@@ -76,7 +76,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between pb-4 border-b border-border">
 				<div class="space-y-0.5">
-					<h3 class="font-display font-bold text-lg text-gold-500">
+					<h3 class="font-bold text-lg text-gold-500">
 						{ title }
 					</h3>
 					<p class="text-xs text-secondary">

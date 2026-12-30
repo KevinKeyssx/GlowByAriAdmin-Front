@@ -204,7 +204,7 @@
 			onpointercancel={ stopHold }
 			onblur={ stopHold }
 			aria-label="Disminuir valor"
-			class="flex items-center justify-center shrink-0 border-r border-border text-secondary hover:text-rose-500 hover:bg-rose-500/10 active:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed select-none { buttonSizeClasses }"
+			class="flex items-center justify-center shrink-0 border-r border-rose-400/30 group-hover:border-gold-500/40 group-focus-within:border-gold-500/45 text-rose-500/80 dark:text-rose-400/80 hover:text-gold-600 dark:hover:text-gold-400 hover:bg-gold-500/12 active:bg-gold-500/20 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed select-none { buttonSizeClasses }"
 		>
 			<Minus class="w-3.5 h-3.5" />
 		</button>
@@ -233,7 +233,7 @@
 			onpointercancel={ stopHold }
 			onblur={ stopHold }
 			aria-label="Aumentar valor"
-			class="flex items-center justify-center shrink-0 border-l border-border text-secondary hover:text-rose-500 hover:bg-rose-500/10 active:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed select-none { buttonSizeClasses }"
+			class="flex items-center justify-center shrink-0 border-l border-rose-400/30 group-hover:border-gold-500/40 group-focus-within:border-gold-500/45 text-rose-500/80 dark:text-rose-400/80 hover:text-gold-600 dark:hover:text-gold-400 hover:bg-gold-500/12 active:bg-gold-500/20 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed select-none { buttonSizeClasses }"
 		>
 			<Plus class="w-3.5 h-3.5" />
 		</button>

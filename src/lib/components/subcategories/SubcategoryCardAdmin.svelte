@@ -42,7 +42,7 @@
 				{#if ( subcategory.category )}
 					<Badge variant="outline" size="sm" class="gap-1 bg-elevated">
 						<Boxes class="w-3 h-3 text-secondary" />
-						<span class="truncate max-w-[130px]">{ subcategory.category.name }</span>
+						<span class="truncate max-w-32.5">{ subcategory.category.name }</span>
 					</Badge>
 				{/if}
 			</div>
@@ -62,7 +62,7 @@
 
 		<!-- Title & Slug -->
 		<div class="space-y-0.5">
-			<h4 class="font-display font-bold text-base text-gold-500 group-hover:text-rose-500 transition-colors truncate">
+			<h4 class="font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate">
 				{ subcategory.name }
 			</h4>
 			<p class="text-xs text-muted-text font-mono truncate">

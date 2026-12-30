@@ -176,7 +176,7 @@
 	<!-- Header info -->
 	<div class="p-4 sm:p-5 rounded-3xl bg-elevated/60 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 		<div class="space-y-1">
-			<h2 class="font-display font-bold text-base sm:text-lg text-gold-500 flex items-center gap-2">
+			<h2 class="font-bold sm:text-lg text-gold-500 flex items-center gap-2">
 				<Images class="w-4 h-4 text-rose-500" />
 				<span>Pool Central de Imágenes del Producto</span>
 			</h2>

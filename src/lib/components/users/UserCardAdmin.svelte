@@ -72,7 +72,7 @@
 	<div class="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-border/60">
 		<div class="flex items-center gap-1.5">
 			{#if ( user.role === 'SUPER_ADMIN' )}
-				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-600 dark:text-purple-400">
+				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-linear-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-600 dark:text-purple-400">
 					<Crown class="w-3.5 h-3.5 text-purple-500" />
 					<span>Super Admin</span>
 				</span>
@@ -114,7 +114,7 @@
 	<!-- Main Profile Block -->
 	<div class="pt-4 pb-2 flex items-start gap-4">
 		<!-- Avatar Frame -->
-		<div class="glow-icon-box relative w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/15 to-gold-500/15 border border-rose-400/25 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+		<div class="glow-icon-box relative w-14 h-14 rounded-2xl bg-linear-to-br from-rose-500/15 to-gold-500/15 border border-rose-400/25 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
 			{#if ( user.avatarUrl && !avatarError )}
 				<img
 					src={ user.avatarUrl }
@@ -123,7 +123,7 @@
 					onerror={ () => ( avatarError = true ) }
 				/>
 			{:else}
-				<span class="font-display font-bold text-base text-rose-500">
+				<span class="font-bold text-rose-500">
 					{ initials }
 				</span>
 			{/if}
@@ -131,7 +131,7 @@
 
 		<!-- Name & Email Info -->
 		<div class="flex-1 min-w-0 space-y-1">
-			<h3 class="font-display font-bold text-base text-gold-500 truncate group-hover:text-rose-500 transition-colors" title={ user.name }>
+			<h3 class="font-bold text-gold-500 truncate group-hover:text-rose-500 transition-colors" title={ user.name }>
 				{ user.name }
 			</h3>
 			<div class="flex items-center gap-1.5 text-xs text-secondary truncate">

@@ -48,14 +48,14 @@
 		class="{ logoSizes[ size ] } object-contain shrink-0 drop-shadow-sm transition-transform duration-200 group-hover:scale-105"
 	/>
 
-	<div class="flex flex-col leading-none">
+	<div class="flex flex-col items-center gap-1.5 leading-snug">
         <img
             src="/glowbyari.avif"
             alt="GlowByAri"
-            class="{ resolvedWordmarkClass } h-auto object-contain"
+            class="{ resolvedWordmarkClass } h-auto object-contain block"
         />
 		<!-- <div class="flex items-center gap-1.5">
-			<span class="font-display font-bold tracking-tight text-primary { textSizes[ size ] } -space-x-1">
+			<span class="font-display font-normal leading-snug text-primary { textSizes[ size ] } -space-x-1">
                 <span>Glow</span>
                 <span class="text-amber-500 italic font-normal">By</span>
                 <span class="text-rose-500 italic font-normal">Ari</span>
@@ -63,7 +63,7 @@
 		</div> -->
 
 		{#if ( size !== 'sm' )}
-			<span class="tracking-widest uppercase font-semibold text-gold-500 text-center { size === 'lg' ? 'text-[11px] mt-0.5' : 'text-[9px]' }">
+			<span class="font-sans leading-normal tracking-[0.2em] uppercase font-semibold text-gold-500 text-center { size === 'lg' ? 'text-[11px] mt-1' : 'text-[9px] mt-0.5' }">
 				Panel de Control
 			</span>
 		{/if}

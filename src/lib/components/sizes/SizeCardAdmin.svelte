@@ -32,7 +32,7 @@
 					<Ruler class="w-4 h-4" />
 				</div>
 				<div class="min-w-0">
-					<h4 class="font-display font-bold text-base text-gold-500 group-hover:text-rose-500 transition-colors truncate">
+					<h4 class="font-bold text-gold-500 group-hover:text-rose-500 transition-colors truncate">
 						{ size.name }
 					</h4>
 					<span class="inline-flex items-center gap-1 text-[11px] font-mono text-secondary">

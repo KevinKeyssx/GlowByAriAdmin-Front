@@ -141,7 +141,7 @@
 						<Tag class="w-5 h-5" />
 					</div>
 					<div>
-						<h3 class="font-display font-bold text-lg text-gold-500">
+						<h3 class="font-bold text-lg text-gold-500">
 							{ option ? 'Editar Opción' : 'Nueva Opción de Atributo' }
 						</h3>
 						<p class="text-xs text-secondary">
@@ -215,7 +215,7 @@
 				<div class="pt-2 border-t border-border">
 					<div class="flex items-center justify-between p-3 rounded-2xl bg-subtle border border-border">
 						<div class="space-y-0.5">
-							<span class="text-xs font-semibold text-primary block flex items-center gap-1.5">
+							<span class="text-xs font-semibold text-primary flex items-center gap-1.5">
 								<CheckCircle2 class="w-3.5 h-3.5 text-rose-500" />
 								<span>Estado Activo</span>
 							</span>

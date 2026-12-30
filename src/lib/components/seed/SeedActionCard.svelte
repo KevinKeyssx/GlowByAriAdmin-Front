@@ -43,7 +43,7 @@
 		</div>
 
 		<div class="space-y-1.5">
-			<h3 class="font-display font-bold text-lg text-gold-500 group-hover:text-rose-500 transition-colors">
+			<h3 class="font-bold text-lg text-gold-500 group-hover:text-rose-500 transition-colors">
 				{ title }
 			</h3>
 			<p class="text-xs text-secondary leading-relaxed">

@@ -30,7 +30,7 @@
 		outline   : 'glow-pill-soft-hover border-2 border-rose-400/70 text-rose-500 dark:text-rose-400',
 		ghost     : 'glow-pill-soft-hover border-transparent text-secondary hover:text-primary',
 		gold      : 'glow-gold-pill-active text-white hover:brightness-105',
-		danger    : 'bg-linear-to-r from-rose-600 via-red-500 to-rose-500 border-rose-300/40 text-white shadow-[0_6px_18px_-2px_rgba(225,29,72,0.42)] hover:shadow-[0_8px_24px_-2px_rgba(225,29,72,0.55)]',
+		danger    : 'glow-danger-pill text-white hover:brightness-105',
 	};
 </script>
 

@@ -68,7 +68,7 @@
 					<AlertTriangle class="w-6 h-6" />
 				</div>
 				<div class="space-y-0.5 min-w-0">
-					<h3 class="font-display font-bold text-lg text-gold-500">
+					<h3 class="font-bold text-lg text-gold-500">
 						Eliminar Producto
 					</h3>
 					<p class="text-xs text-secondary truncate">

@@ -50,7 +50,7 @@
 						{/if}
 					</div>
 					<div>
-						<h3 class="font-display font-bold text-lg text-gold-500">
+						<h3 class="font-bold text-lg text-gold-500">
 							{ hasProducts ? 'Acción Bloqueada' : 'Eliminar Categoría' }
 						</h3>
 						<p class="text-xs text-secondary">
