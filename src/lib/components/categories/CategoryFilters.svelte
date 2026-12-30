@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		SlidersHorizontal,
 		RotateCcw,
@@ -74,6 +75,10 @@
 
 
     let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+
+	onDestroy( (): void => {
+		clearTimeout( searchTimeout );
+	});
 
 
     $effect( () => {

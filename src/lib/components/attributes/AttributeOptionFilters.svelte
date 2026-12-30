@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		SlidersHorizontal,
 		RotateCcw,
@@ -76,6 +77,10 @@
 
 	let searchValue = $state<string>( '' );
 	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+
+	onDestroy( (): void => {
+		clearTimeout( searchTimeout );
+	});
 
 	$effect( () => {
 		searchValue = filters.query ?? '';

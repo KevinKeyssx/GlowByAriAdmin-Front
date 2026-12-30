@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		SlidersHorizontal,
 		RotateCcw,
@@ -61,6 +62,10 @@
 	let searchValue = $state<string>( '' );
 	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
 
+	onDestroy( (): void => {
+		clearTimeout( searchTimeout );
+	});
+
 	$effect( () => {
 		searchValue = filters.query ?? '';
 	});
@@ -116,7 +121,7 @@
 			</div>
 
 			<!-- Sort Selector -->
-			<div class="min-w-[170px]">
+			<div class="min-w-42.5">
 				<Select
 					value={ filters.sort || 'nombre-asc' }
 					items={ sortOptions }
