@@ -1,15 +1,18 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		Plus,
 		Trash2,
 		Star,
 		ImagePlus,
+		Camera,
+		RotateCcw,
 		ChevronLeft,
 		ChevronRight,
+		GripVertical,
 		Layers,
 		Sparkles,
 		Check,
-		Save,
 		Loader2,
 		Palette,
 		Ruler,
@@ -23,6 +26,8 @@
 	import InputNumber from '$lib/components/ui/InputNumber.svelte';
 	import Combobox, { type ComboboxOption } from '$lib/components/ui/Combobox.svelte';
 	import Tooltip from '$lib/components/ui/Tooltip.svelte';
+	import Accordion from '$lib/components/ui/Accordion.svelte';
+	import AccordionItem from '$lib/components/ui/AccordionItem.svelte';
 	import ColorDialog from '$lib/components/colors/ColorDialog.svelte';
 	import SizeDialog from '$lib/components/sizes/SizeDialog.svelte';
 	import { resolveProductImageUrl } from '$lib/utils/product-images';
@@ -84,7 +89,7 @@
 		onLinkLiveVariantImg   : ( variantId: string, imageId: string, isPrimary?: boolean, position?: number ) => Promise<void>;
 		onUpdateLiveVariantImg : ( variantId: string, imageId: string, payload: { position?: number; isPrimary?: boolean } ) => Promise<void>;
 		onUnlinkLiveVariantImg : ( variantId: string, imageId: string ) => Promise<void>;
-		onApplyImagesToColor   : ( variantIds: string[], imageIds: string[], primaryImageId: string | null ) => Promise<void>;
+		onApplyImagesToColor   : ( variantIds: string[], imageIds: string[], primaryImageId: string | null, silent?: boolean ) => Promise<void>;
 	}
 
 	interface LiveVariantEditBuffer {
@@ -99,6 +104,38 @@
 		label     : string;
 		sampleHex : string;
 		colors    : ColorItem[];
+	}
+
+	interface VariantPhotoDragState {
+		mode       : 'draft-color' | 'live-color' | 'draft-variant' | 'live-variant';
+		targetKey  : string;
+		variantKey : string;
+		imageKey   : string;
+		fromIdx    : number;
+		overIdx    : number;
+		pointerId  : number;
+		startX     : number;
+		startY     : number;
+		currentX   : number;
+		currentY   : number;
+		offsetX    : number;
+		offsetY    : number;
+		cardWidth  : number;
+		cardHeight : number;
+		previewUrl : string;
+		previewAlt : string;
+		hasMoved   : boolean;
+	}
+
+	interface StartPhotoDragOptions {
+		mode       : 'draft-color' | 'live-color' | 'draft-variant' | 'live-variant';
+		targetKey  : string;
+		variantKey : string;
+		imageKey   : string;
+		idx        : number;
+		previewUrl : string;
+		previewAlt : string;
+		fromHandle : boolean;
 	}
 
 	let {
@@ -152,12 +189,21 @@
 
 	// Photo selector popover states
 	let activeVariantPhotoPickerId = $state<string | null>( null );
-	let activeColorPhotoGroupKey   = $state<string | null>( null );
-	let batchColorPhotoIds         = $state<string[]>( [] );
-	let batchColorPrimaryPhotoId   = $state<string | null>( null );
 
 	// Buffers de edición inline por variante en modo edición
 	let editBuffers = $state<Record<string, LiveVariantEditBuffer>>( {} );
+
+	// Estado de drag & drop por pointer events para fotos de variante
+	let photoDrag = $state<VariantPhotoDragState | null>( null );
+
+	// Estado de acordeón por grupo de color (solo uno abierto a la vez, inicia con el primero)
+	let openColorGroupId   = $state<string>( '' );
+	let hasInitColorGroups = $state<boolean>( false );
+
+	// Estado de galería compartida por color y personalización opcional por talla
+	let activeColorPoolPickerId      = $state<string | null>( null );
+	let expandedCustomPhotoVariantId = $state<string | null>( null );
+	let manuallyCustomizedVariantIds = $state<Record<string, boolean>>( {} );
 
 	const colorFamilyGroups = $derived.by<GeneratorColorFamilyGroup[]>( (): GeneratorColorFamilyGroup[] => {
 		const byFamily: Map<ColorFamily, ColorItem[]> = new Map();
@@ -436,6 +482,7 @@
 			}
 
 			onUpdateDraftVariants( [ ...draftVariants, ...created ] );
+			openColorGroupId = selectedGenColor.id;
 			toast.success( `${ created.length } variante(s) agregadas para ${ selectedGenColor.name }` );
 		} else {
 			const existingCombos: Set<string> = new Set(
@@ -471,6 +518,7 @@
 			}
 
 			await onCreateLiveVariants( payloads );
+			openColorGroupId = selectedGenColor.id;
 		}
 	};
 
@@ -579,6 +627,36 @@
 		updateDraftField( localId, { images: nextImages });
 	};
 
+	const reorderDraftVariantImage = ( localId: string, fromIdx: number, toIdx: number ): void => {
+		const target: DraftVariantItem | undefined = draftVariants.find( ( v: DraftVariantItem ): boolean => v.localId === localId );
+		if ( !target ) return;
+
+		const sorted: DraftVariantImageLink[] = [ ...target.images ].sort( ( a, b ): number => a.position - b.position );
+
+		if (
+			fromIdx < 0
+			|| toIdx < 0
+			|| fromIdx >= sorted.length
+			|| toIdx >= sorted.length
+			|| fromIdx === toIdx
+		) {
+			return;
+		}
+
+		const [ moved ] = sorted.splice( fromIdx, 1 );
+		sorted.splice( toIdx, 0, moved );
+
+		const movedToOrFromFirst: boolean = fromIdx === 0 || toIdx === 0;
+
+		const normalized: DraftVariantImageLink[] = sorted.map( ( img: DraftVariantImageLink, pos: number ): DraftVariantImageLink => ({
+			...img,
+			position  : pos,
+			isPrimary : movedToOrFromFirst ? pos === 0 : img.isPrimary,
+		}) );
+
+		updateDraftField( localId, { images: normalized });
+	};
+
 	const moveDraftVariantImage = ( localId: string, tempId: string, direction: -1 | 1 ): void => {
 		const target: DraftVariantItem | undefined = draftVariants.find( ( v: DraftVariantItem ): boolean => v.localId === localId );
 		if ( !target ) return;
@@ -589,106 +667,396 @@
 
 		if ( idx < 0 || targetIdx < 0 || targetIdx >= sorted.length ) return;
 
-		const swapped: DraftVariantImageLink = sorted[ idx ];
-		sorted[ idx ]       = sorted[ targetIdx ];
-		sorted[ targetIdx ] = swapped;
+		reorderDraftVariantImage( localId, idx, targetIdx );
+	};
 
-		const normalized: DraftVariantImageLink[] = sorted.map( ( img: DraftVariantImageLink, pos: number ): DraftVariantImageLink => ({
+	const cleanupPhotoDrag = (): void => {
+		window.removeEventListener( 'pointermove', handlePhotoDragMove );
+		window.removeEventListener( 'pointerup', handlePhotoDragEnd );
+		window.removeEventListener( 'pointercancel', handlePhotoDragCancel );
+		photoDrag = null;
+	};
+
+	const getDraftGallerySignature = ( images: DraftVariantImageLink[] ): string => {
+		return [ ...images ]
+			.sort( ( a, b ): number => a.position - b.position )
+			.map( ( img: DraftVariantImageLink ): string => `${ img.tempId }:${ img.isPrimary ? '1' : '0' }` )
+			.join( '|' );
+	};
+
+	const getLiveGallerySignature = ( images: VariantImageResponse[] ): string => {
+		return [ ...images ]
+			.sort( ( a, b ): number => a.position - b.position )
+			.map( ( img: VariantImageResponse ): string => `${ img.id }:${ img.isPrimary ? '1' : '0' }` )
+			.join( '|' );
+	};
+
+	const getDraftColorSharedGallery = ( group: ColorGroupDraftBlock ): DraftVariantImageLink[] => {
+		const reference: DraftVariantItem = group.variants.find(
+			( v: DraftVariantItem ): boolean => !manuallyCustomizedVariantIds[ v.localId ]
+		) ?? group.variants[ 0 ];
+		if ( !reference ) return [];
+		return [ ...reference.images ].sort( ( a, b ): number => a.position - b.position );
+	};
+
+	const getLiveColorSharedGallery = ( group: ColorGroupLiveBlock ): VariantImageResponse[] => {
+		const reference: ProductVariantWithImages = group.variants.find(
+			( v: ProductVariantWithImages ): boolean => !manuallyCustomizedVariantIds[ v.id ]
+		) ?? group.variants[ 0 ];
+		if ( !reference ) return [];
+		return [ ...( reference.images || [] ) ].sort( ( a, b ): number => a.position - b.position );
+	};
+
+	const isDraftVariantCustomized = (
+		sharedGallery : DraftVariantImageLink[],
+		variant       : DraftVariantItem,
+	): boolean => {
+		if ( manuallyCustomizedVariantIds[ variant.localId ] ) return true;
+		return getDraftGallerySignature( variant.images ) !== getDraftGallerySignature( sharedGallery );
+	};
+
+	const isLiveVariantCustomized = (
+		sharedGallery : VariantImageResponse[],
+		variant       : ProductVariantWithImages,
+	): boolean => {
+		if ( manuallyCustomizedVariantIds[ variant.id ] ) return true;
+		return getLiveGallerySignature( variant.images || [] ) !== getLiveGallerySignature( sharedGallery );
+	};
+
+	const markVariantCustomized = ( variantId: string ): void => {
+		if ( !manuallyCustomizedVariantIds[ variantId ] ) {
+			manuallyCustomizedVariantIds = { ...manuallyCustomizedVariantIds, [ variantId ] : true };
+		}
+	};
+
+	const unmarkVariantCustomized = ( variantId: string ): void => {
+		if ( manuallyCustomizedVariantIds[ variantId ] ) {
+			const next: Record<string, boolean> = { ...manuallyCustomizedVariantIds };
+			delete next[ variantId ];
+			manuallyCustomizedVariantIds = next;
+		}
+	};
+
+	const applyGalleryToDraftColorShared = ( group: ColorGroupDraftBlock, nextImages: DraftVariantImageLink[] ): void => {
+		const sharedGallery: DraftVariantImageLink[] = getDraftColorSharedGallery( group );
+		const nonCustomIds: string[] = group.variants
+			.filter( ( v: DraftVariantItem ): boolean => !isDraftVariantCustomized( sharedGallery, v ) )
+			.map( ( v: DraftVariantItem ): string => v.localId );
+		const targetIds: Set<string> = new Set(
+			nonCustomIds.length > 0 ? nonCustomIds : group.variants.map( ( v: DraftVariantItem ): string => v.localId )
+		);
+
+		const normalized: DraftVariantImageLink[] = nextImages.map( ( img: DraftVariantImageLink, pos: number ): DraftVariantImageLink => ({
 			...img,
 			position : pos,
 		}) );
 
-		updateDraftField( localId, { images: normalized });
-	};
-
-	const openColorBatchPhotoAssigner = ( colorKey: string ): void => {
-		if ( activeColorPhotoGroupKey === colorKey ) {
-			activeColorPhotoGroupKey = null;
-			return;
+		if ( normalized.length > 0 && !normalized.some( ( img: DraftVariantImageLink ): boolean => img.isPrimary ) ) {
+			normalized[ 0 ] = { ...normalized[ 0 ], isPrimary : true };
 		}
-		activeColorPhotoGroupKey = colorKey;
-		batchColorPhotoIds       = [];
-		batchColorPrimaryPhotoId = null;
-	};
-
-	const toggleBatchColorPhoto = ( key: string ): void => {
-		if ( batchColorPhotoIds.includes( key ) ) {
-			batchColorPhotoIds = batchColorPhotoIds.filter( ( id: string ): boolean => id !== key );
-			if ( batchColorPrimaryPhotoId === key ) {
-				batchColorPrimaryPhotoId = batchColorPhotoIds[ 0 ] ?? null;
-			}
-		} else {
-			batchColorPhotoIds = [ ...batchColorPhotoIds, key ];
-			if ( !batchColorPrimaryPhotoId ) {
-				batchColorPrimaryPhotoId = key;
-			}
-		}
-	};
-
-	const applyBatchPhotosToDraftColor = ( colorId: string ): void => {
-		if ( batchColorPhotoIds.length === 0 ) {
-			toast.error( 'Selecciona al menos una fotografía del pool.' );
-			return;
-		}
-
-		const primaryKey: string = batchColorPrimaryPhotoId && batchColorPhotoIds.includes( batchColorPrimaryPhotoId )
-			? batchColorPrimaryPhotoId
-			: batchColorPhotoIds[ 0 ];
 
 		const next: DraftVariantItem[] = draftVariants.map( ( v: DraftVariantItem ): DraftVariantItem => {
-			if ( v.colorId !== colorId ) return v;
-
+			if ( !targetIds.has( v.localId ) ) return v;
 			return {
 				...v,
-				images : batchColorPhotoIds.map( ( tempId: string, idx: number ): DraftVariantImageLink => ({
-					tempId,
-					position  : idx,
-					isPrimary : tempId === primaryKey,
-				}) ),
+				images : normalized.map( ( img: DraftVariantImageLink ): DraftVariantImageLink => ({ ...img }) ),
 			};
 		});
-
 		onUpdateDraftVariants( next );
-		activeColorPhotoGroupKey = null;
-		toast.success( 'Fotografías aplicadas a todas las tallas del color' );
 	};
 
-	const applyBatchPhotosToLiveColor = async ( variantIds: string[] ): Promise<void> => {
-		if ( batchColorPhotoIds.length === 0 ) {
-			toast.error( 'Selecciona al menos una fotografía del pool.' );
+	const toggleDraftColorImage = ( group: ColorGroupDraftBlock, tempId: string ): void => {
+		const current: DraftVariantImageLink[] = getDraftColorSharedGallery( group );
+		const exists: boolean = current.some( ( img: DraftVariantImageLink ): boolean => img.tempId === tempId );
+		const nextImages: DraftVariantImageLink[] = exists
+			? current.filter( ( img: DraftVariantImageLink ): boolean => img.tempId !== tempId )
+			: [ ...current, { tempId, position : current.length, isPrimary : current.length === 0 } ];
+		applyGalleryToDraftColorShared( group, nextImages );
+	};
+
+	const setDraftColorPrimary = ( group: ColorGroupDraftBlock, tempId: string ): void => {
+		const current: DraftVariantImageLink[] = getDraftColorSharedGallery( group );
+		const nextImages: DraftVariantImageLink[] = current.map( ( img: DraftVariantImageLink ): DraftVariantImageLink => ({
+			...img,
+			isPrimary : img.tempId === tempId,
+		}) );
+		applyGalleryToDraftColorShared( group, nextImages );
+	};
+
+	const reorderDraftColorImage = ( group: ColorGroupDraftBlock, fromIdx: number, toIdx: number ): void => {
+		const sorted: DraftVariantImageLink[] = [ ...getDraftColorSharedGallery( group ) ];
+		if (
+			fromIdx < 0
+			|| toIdx < 0
+			|| fromIdx >= sorted.length
+			|| toIdx >= sorted.length
+			|| fromIdx === toIdx
+		) {
+			return;
+		}
+		const [ moved ] = sorted.splice( fromIdx, 1 );
+		sorted.splice( toIdx, 0, moved );
+		const movedToOrFromFirst: boolean = fromIdx === 0 || toIdx === 0;
+		const normalized: DraftVariantImageLink[] = sorted.map( ( img: DraftVariantImageLink, pos: number ): DraftVariantImageLink => ({
+			...img,
+			position  : pos,
+			isPrimary : movedToOrFromFirst ? pos === 0 : img.isPrimary,
+		}) );
+		applyGalleryToDraftColorShared( group, normalized );
+	};
+
+	const moveDraftColorImage = ( group: ColorGroupDraftBlock, tempId: string, direction: -1 | 1 ): void => {
+		const sorted: DraftVariantImageLink[] = getDraftColorSharedGallery( group );
+		const idx: number       = sorted.findIndex( ( img: DraftVariantImageLink ): boolean => img.tempId === tempId );
+		const targetIdx: number = idx + direction;
+		if ( idx < 0 || targetIdx < 0 || targetIdx >= sorted.length ) return;
+		reorderDraftColorImage( group, idx, targetIdx );
+	};
+
+	const restoreDraftVariantToColor = ( group: ColorGroupDraftBlock, localId: string ): void => {
+		unmarkVariantCustomized( localId );
+		const shared: DraftVariantImageLink[] = getDraftColorSharedGallery( group );
+		updateDraftField( localId, {
+			images : shared.map( ( img: DraftVariantImageLink ): DraftVariantImageLink => ({ ...img }) ),
+		});
+		if ( expandedCustomPhotoVariantId === localId ) {
+			expandedCustomPhotoVariantId = null;
+		}
+		toast.success( 'Fotos restauradas desde el color' );
+	};
+
+	const applyGalleryToLiveColorShared = async (
+		group     : ColorGroupLiveBlock,
+		imageIds  : string[],
+		primaryId : string | null
+	): Promise<void> => {
+		const sharedGallery: VariantImageResponse[] = getLiveColorSharedGallery( group );
+		const nonCustomIds: string[] = group.variants
+			.filter( ( v: ProductVariantWithImages ): boolean => !isLiveVariantCustomized( sharedGallery, v ) )
+			.map( ( v: ProductVariantWithImages ): string => v.id );
+		const targetVariantIds: string[] = nonCustomIds.length > 0
+			? nonCustomIds
+			: group.variants.map( ( v: ProductVariantWithImages ): string => v.id );
+		await onApplyImagesToColor( targetVariantIds, imageIds, primaryId, true );
+	};
+
+	const toggleLiveColorImage = async ( group: ColorGroupLiveBlock, imageId: string ): Promise<void> => {
+		const current: VariantImageResponse[] = getLiveColorSharedGallery( group );
+		const exists: boolean = current.some( ( img: VariantImageResponse ): boolean => img.id === imageId );
+		const nextList: VariantImageResponse[] = exists
+			? current.filter( ( img: VariantImageResponse ): boolean => img.id !== imageId )
+			: [ ...current ];
+		const nextIds: string[] = exists
+			? nextList.map( ( img: VariantImageResponse ): string => img.id )
+			: [ ...current.map( ( img: VariantImageResponse ): string => img.id ), imageId ];
+		const existingPrimary: string | undefined = nextList.find( ( img: VariantImageResponse ): boolean => img.isPrimary )?.id;
+		const nextPrimary: string | null = nextIds.length === 0 ? null : ( existingPrimary ?? nextIds[ 0 ] );
+		await applyGalleryToLiveColorShared( group, nextIds, nextPrimary );
+	};
+
+	const setLiveColorPrimary = async ( group: ColorGroupLiveBlock, imageId: string ): Promise<void> => {
+		const current: VariantImageResponse[] = getLiveColorSharedGallery( group );
+		const nextIds: string[] = current.map( ( img: VariantImageResponse ): string => img.id );
+		await applyGalleryToLiveColorShared( group, nextIds, imageId );
+	};
+
+	const reorderLiveColorImage = async ( group: ColorGroupLiveBlock, fromIdx: number, toIdx: number ): Promise<void> => {
+		const sorted: VariantImageResponse[] = [ ...getLiveColorSharedGallery( group ) ];
+		if (
+			fromIdx < 0
+			|| toIdx < 0
+			|| fromIdx >= sorted.length
+			|| toIdx >= sorted.length
+			|| fromIdx === toIdx
+		) {
+			return;
+		}
+		const [ moved ] = sorted.splice( fromIdx, 1 );
+		sorted.splice( toIdx, 0, moved );
+		const movedToOrFromFirst: boolean = fromIdx === 0 || toIdx === 0;
+		const nextIds: string[] = sorted.map( ( img: VariantImageResponse ): string => img.id );
+		const existingPrimary: string | undefined = sorted.find( ( img: VariantImageResponse ): boolean => img.isPrimary )?.id;
+		const nextPrimary: string | null = movedToOrFromFirst
+			? ( nextIds[ 0 ] ?? null )
+			: ( existingPrimary ?? nextIds[ 0 ] ?? null );
+		await applyGalleryToLiveColorShared( group, nextIds, nextPrimary );
+	};
+
+	const moveLiveColorImage = async ( group: ColorGroupLiveBlock, imageId: string, direction: -1 | 1 ): Promise<void> => {
+		const sorted: VariantImageResponse[] = getLiveColorSharedGallery( group );
+		const idx: number       = sorted.findIndex( ( img: VariantImageResponse ): boolean => img.id === imageId );
+		const targetIdx: number = idx + direction;
+		if ( idx < 0 || targetIdx < 0 || targetIdx >= sorted.length ) return;
+		await reorderLiveColorImage( group, idx, targetIdx );
+	};
+
+	const restoreLiveVariantToColor = async ( group: ColorGroupLiveBlock, variantId: string ): Promise<void> => {
+		unmarkVariantCustomized( variantId );
+		const shared: VariantImageResponse[] = getLiveColorSharedGallery( group );
+		const imageIds: string[]  = shared.map( ( img: VariantImageResponse ): string => img.id );
+		const primaryId: string | null = shared.find( ( img: VariantImageResponse ): boolean => img.isPrimary )?.id ?? imageIds[ 0 ] ?? null;
+		await onApplyImagesToColor( [ variantId ], imageIds, primaryId, true );
+		if ( expandedCustomPhotoVariantId === variantId ) {
+			expandedCustomPhotoVariantId = null;
+		}
+		toast.success( 'Fotos restauradas desde el color' );
+	};
+
+	const handlePhotoDragMove = ( e: PointerEvent ): void => {
+		if ( !photoDrag || e.pointerId !== photoDrag.pointerId ) return;
+
+		const dist: number = Math.hypot( e.clientX - photoDrag.startX, e.clientY - photoDrag.startY );
+		if ( !photoDrag.hasMoved && dist >= 4 ) {
+			photoDrag.hasMoved = true;
+		}
+
+		if ( photoDrag.hasMoved ) {
+			e.preventDefault();
+		}
+
+		photoDrag.currentX = e.clientX;
+		photoDrag.currentY = e.clientY;
+
+		const allCards: NodeListOf<HTMLElement> = document.querySelectorAll<HTMLElement>( '[data-photo-drag-variant]' );
+		const siblingCards: HTMLElement[] = Array.from( allCards ).filter(
+			( el: HTMLElement ): boolean => el.getAttribute( 'data-photo-drag-variant' ) === photoDrag?.targetKey
+		);
+
+		let matchedIdx: number | null = null;
+		for ( const el of siblingCards ) {
+			const rect: DOMRect = el.getBoundingClientRect();
+			if (
+				e.clientX >= rect.left
+				&& e.clientX <= rect.right
+				&& e.clientY >= rect.top
+				&& e.clientY <= rect.bottom
+			) {
+				matchedIdx = Number( el.getAttribute( 'data-photo-drag-index' ) );
+				break;
+			}
+		}
+
+		if ( matchedIdx !== null && !Number.isNaN( matchedIdx ) ) {
+			photoDrag.overIdx = matchedIdx;
 			return;
 		}
 
-		await onApplyImagesToColor( variantIds, batchColorPhotoIds, batchColorPrimaryPhotoId );
-		activeColorPhotoGroupKey = null;
+		let closestIdx: number | null = null;
+		let closestDist: number       = Infinity;
+
+		for ( const el of siblingCards ) {
+			const rect: DOMRect = el.getBoundingClientRect();
+			const cx: number    = rect.left + rect.width / 2;
+			const cy: number    = rect.top + rect.height / 2;
+			const d: number     = Math.hypot( e.clientX - cx, e.clientY - cy );
+
+			if ( d < closestDist ) {
+				closestDist = d;
+				closestIdx  = Number( el.getAttribute( 'data-photo-drag-index' ) );
+			}
+		}
+
+		if ( closestIdx !== null && !Number.isNaN( closestIdx ) && closestDist < 160 ) {
+			photoDrag.overIdx = closestIdx;
+		}
 	};
 
-	const handleSaveLiveVariant = async ( variant: ProductVariantWithImages ): Promise<void> => {
-		const buf: LiveVariantEditBuffer | undefined = editBuffers[ variant.id ];
-		if ( !buf ) return;
+	const handlePhotoDragEnd = ( e: PointerEvent ): void => {
+		if ( !photoDrag || e.pointerId !== photoDrag.pointerId ) return;
 
-		await onUpdateLiveVariant( variant.id, {
-			sku           : buf.sku.trim(),
-			stock         : Math.max( 0, Number( buf.stock ) || 0 ),
-			price         : buf.price.trim().length > 0 ? Number( buf.price ) : null,
-			discountPrice : buf.discountPrice.trim().length > 0 ? Number( buf.discountPrice ) : null,
-		});
+		const current: VariantPhotoDragState = { ...photoDrag };
+		cleanupPhotoDrag();
+
+		if ( current.hasMoved && current.fromIdx !== current.overIdx ) {
+			if ( current.mode === 'draft-color' ) {
+				const group: ColorGroupDraftBlock | undefined = draftColorGroups.find(
+					( g: ColorGroupDraftBlock ): boolean => g.colorId === current.variantKey
+				);
+				if ( group ) {
+					reorderDraftColorImage( group, current.fromIdx, current.overIdx );
+				}
+			} else if ( current.mode === 'live-color' ) {
+				const group: ColorGroupLiveBlock | undefined = liveColorGroups.find(
+					( g: ColorGroupLiveBlock ): boolean => g.colorId === current.variantKey
+				);
+				if ( group ) {
+					void reorderLiveColorImage( group, current.fromIdx, current.overIdx );
+				}
+			} else if ( current.mode === 'draft-variant' ) {
+				markVariantCustomized( current.variantKey );
+				reorderDraftVariantImage( current.variantKey, current.fromIdx, current.overIdx );
+			} else {
+				markVariantCustomized( current.variantKey );
+				void onUpdateLiveVariantImg( current.variantKey, current.imageKey, { position : current.overIdx } );
+			}
+		}
 	};
 
-	const isLiveVariantDirty = ( variant: ProductVariantWithImages ): boolean => {
-		const buf: LiveVariantEditBuffer | undefined = editBuffers[ variant.id ];
-		if ( !buf ) return false;
-
-		const currentPrice: string = variant.price !== null && variant.price !== undefined ? String( variant.price ) : '';
-		const currentDisc: string  = variant.discountPrice !== null && variant.discountPrice !== undefined ? String( variant.discountPrice ) : '';
-
-		return (
-			buf.sku.trim() !== variant.sku
-			|| Number( buf.stock ) !== variant.stock
-			|| buf.price.trim() !== currentPrice
-			|| buf.discountPrice.trim() !== currentDisc
-		);
+	const handlePhotoDragCancel = ( e: PointerEvent ): void => {
+		if ( !photoDrag || e.pointerId !== photoDrag.pointerId ) return;
+		cleanupPhotoDrag();
 	};
+
+	const startPhotoDrag = ( e: PointerEvent, options: StartPhotoDragOptions ): void => {
+		if ( e.pointerType === 'mouse' && e.button !== 0 ) return;
+		if ( !options.fromHandle && e.pointerType !== 'mouse' ) return;
+		if ( !options.fromHandle && ( e.target as HTMLElement | null )?.closest( 'button' ) ) return;
+
+		const cardEl: HTMLElement | null = ( e.currentTarget as HTMLElement ).closest<HTMLElement>( '[data-photo-drag-variant]' );
+		if ( !cardEl ) return;
+
+		e.preventDefault();
+
+		const rect: DOMRect = cardEl.getBoundingClientRect();
+
+		photoDrag = {
+			mode       : options.mode,
+			targetKey  : options.targetKey,
+			variantKey : options.variantKey,
+			imageKey   : options.imageKey,
+			fromIdx    : options.idx,
+			overIdx    : options.idx,
+			pointerId  : e.pointerId,
+			startX     : e.clientX,
+			startY     : e.clientY,
+			currentX   : e.clientX,
+			currentY   : e.clientY,
+			offsetX    : e.clientX - rect.left,
+			offsetY    : e.clientY - rect.top,
+			cardWidth  : rect.width,
+			cardHeight : rect.height,
+			previewUrl : options.previewUrl,
+			previewAlt : options.previewAlt,
+			hasMoved   : false,
+		};
+
+		window.addEventListener( 'pointermove', handlePhotoDragMove, { passive: false } );
+		window.addEventListener( 'pointerup', handlePhotoDragEnd );
+		window.addEventListener( 'pointercancel', handlePhotoDragCancel );
+	};
+
+	onDestroy( (): void => {
+		cleanupPhotoDrag();
+	} );
+
+	$effect( () => {
+		const groups = isEditMode ? liveColorGroups : draftColorGroups;
+		if ( groups.length === 0 ) {
+			openColorGroupId   = '';
+			hasInitColorGroups = false;
+			return;
+		}
+
+		if ( !hasInitColorGroups ) {
+			openColorGroupId   = groups[ 0 ].colorId;
+			hasInitColorGroups = true;
+			return;
+		}
+
+		if ( openColorGroupId && !groups.some( ( g ): boolean => g.colorId === openColorGroupId ) ) {
+			openColorGroupId = groups[ 0 ].colorId;
+		}
+	});
 
 	const handleMoveLiveVariantImage = async (
 		variant   : ProductVariantWithImages,
@@ -701,18 +1069,16 @@
 
 		if ( idx < 0 || targetIdx < 0 || targetIdx >= sorted.length ) return;
 
-		const swapped: VariantImageResponse = sorted[ targetIdx ];
-		await onUpdateLiveVariantImg( variant.id, image.id, { position: swapped.position } );
-		await onUpdateLiveVariantImg( variant.id, swapped.id, { position: image.position } );
+		await onUpdateLiveVariantImg( variant.id, image.id, { position : targetIdx } );
 	};
 </script>
 
 <div class="space-y-8">
 	<!-- Asistente Rápido para Agregar Variantes -->
-	<div class="p-5 sm:p-6 rounded-3xl bg-subtle border border-border space-y-6">
-		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+	<div class="p-5 sm:p-6 rounded-3xl bg-linear-to-b from-rose-500/[0.04] via-subtle to-subtle border border-rose-400/30 shadow-[0_10px_28px_-14px_rgba(236,72,153,0.16)] space-y-6">
+		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-400/20 pb-4">
 			<div class="space-y-1">
-				<h2 class="font-display font-bold sm:text-lg text-gold-500 flex items-center gap-2">
+				<h2 class="font-bold sm:text-lg text-gold-500 flex items-center gap-2">
 					<Sparkles class="w-4 h-4 text-rose-500" />
 					<span>Generador Rápido de Variantes</span>
 				</h2>
@@ -955,7 +1321,7 @@
 						min={ 0 }
 						step={ 1000 }
 						bind:value={ genPrice }
-						placeholder="Hereda del producto"
+						placeholder="Precio base"
 					/>
 
 					<InputNumber
@@ -964,7 +1330,7 @@
 						min={ 0 }
 						step={ 1000 }
 						bind:value={ genDiscountPrice }
-						placeholder="Sin override"
+						placeholder="Sin oferta"
 					/>
 				</div>
 			</div>
@@ -1051,7 +1417,7 @@
 	<!-- LISTADO DE VARIANTES AGRUPADAS POR COLOR -->
 	<div class="space-y-4">
 		<div class="flex items-center justify-between">
-			<h3 class="font-display font-bold sm:text-lg text-gold-500 flex items-center gap-2">
+			<h3 class="font-bold sm:text-lg text-gold-500 flex items-center gap-2">
 				<Layers class="w-4 h-4 text-rose-500" />
 				<span>
 					Variantes Registradas ({ isEditMode ? liveVariants.length : draftVariants.length })
@@ -1068,115 +1434,213 @@
 			</div>
 		{:else if ( !isEditMode )}
 			<!-- MODO CREACIÓN: Bloques Draft -->
-			<div class="space-y-4">
+			<Accordion type="single" bind:value={ openColorGroupId }>
 				{#each draftColorGroups as group ( group.colorId )}
-					<div class="rounded-3xl bg-subtle border border-border overflow-hidden">
-						<div class="p-4 bg-elevated/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
-							<div class="flex items-center gap-3">
+					{@const sharedGallery = getDraftColorSharedGallery( group )}
+					{@const colorDragKey = `draft-color:${ group.colorId }`}
+					<AccordionItem value={ group.colorId }>
+						{#snippet trigger()}
+							<div class="flex items-center gap-3 flex-wrap">
 								<span
-									class="w-6 h-6 rounded-full border border-white/20 shadow-sm shrink-0"
+									class="w-7 h-7 rounded-full ring-2 ring-white/80 dark:ring-white/20 shadow-md shrink-0"
 									style="background-color: { group.colorHex };"
 								></span>
-								<div>
+								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-bold text-sm text-gold-500">{ group.colorName }</span>
-									<span class="text-xs text-secondary ml-2">
-										({ group.variants.length } tallas · Stock total: <strong class="text-primary">{ group.totalStock }</strong>)
+									<span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-400/30 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+										{ group.variants.length } tallas
+									</span>
+									<span class="px-2.5 py-0.5 rounded-full bg-gold-500/12 border border-gold-500/35 text-[11px] font-semibold text-gold-600 dark:text-gold-400">
+										Stock: { group.totalStock }
+									</span>
+									<span class="px-2.5 py-0.5 rounded-full bg-elevated border border-border text-[11px] font-medium text-secondary">
+										{ sharedGallery.length } { sharedGallery.length === 1 ? 'foto' : 'fotos' }
 									</span>
 								</div>
 							</div>
+						{/snippet}
 
-							<Button
-								type="button"
-								variant="secondary"
-								size="sm"
-								onclick={ () => openColorBatchPhotoAssigner( group.colorId ) }
-								class="gap-1.5"
-							>
-								<ImagePlus class="w-3.5 h-3.5 text-rose-500" />
-								<span>Asignar fotos a todo el color</span>
-							</Button>
-						</div>
+						<!-- Galería compartida del color -->
+						<div class="p-4 border-b border-rose-400/20 bg-linear-to-br from-rose-500/[0.04] via-subtle/70 to-gold-500/[0.04] space-y-3">
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+								<span class="text-xs font-semibold text-gold-600 dark:text-gold-400">
+									Galería del color { group.colorName } ({ sharedGallery.length })
+								</span>
+								<span class="text-[11px] font-normal text-secondary/80">
+									Se aplica a todas las tallas · Arrastra desde ⋮⋮ para ordenar (la #1 será principal)
+								</span>
+							</div>
 
-						{#if ( activeColorPhotoGroupKey === group.colorId )}
-							<div class="p-4 bg-rose-500/5 border-b border-rose-500/20 space-y-3">
-								<div class="flex items-center justify-between">
-									<span class="text-xs font-bold text-gold-500">
-										Selecciona fotos del pool para aplicar a todas las tallas de { group.colorName }
-									</span>
-									<button
-										type="button"
-										onclick={ () => { activeColorPhotoGroupKey = null; } }
-										class="p-1 text-secondary hover:text-primary cursor-pointer"
-										aria-label="Cerrar selector"
-									>
-										<X class="w-4 h-4" />
-									</button>
-								</div>
-
-								{#if ( poolPhotos.length === 0 )}
-									<p class="text-xs text-secondary">No hay fotos en el pool aún.</p>
-								{:else}
-									<div class="flex flex-wrap gap-2.5">
-										{#each poolPhotos as photo ( photo.key )}
-											{@const chosen = batchColorPhotoIds.includes( photo.key )}
-											{@const isPrim = batchColorPrimaryPhotoId === photo.key}
-											<div class="relative w-16 h-20 rounded-xl overflow-hidden border-2 { chosen ? 'border-rose-500' : 'border-border opacity-70' }">
+							<div class="flex flex-wrap items-stretch gap-3">
+								{#each sharedGallery as link, idx ( link.tempId )}
+									{@const photoObj = poolPhotos.find( ( p: SelectablePoolPhoto ): boolean => p.key === link.tempId )}
+									{#if ( photoObj )}
+										{@const isDraggingThis = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === colorDragKey && photoDrag.imageKey === link.tempId )}
+										{@const isDropTarget = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === colorDragKey && photoDrag.overIdx === idx && photoDrag.fromIdx !== idx )}
+										<div
+											data-photo-drag-variant={ colorDragKey }
+											data-photo-drag-index={ idx }
+											class="w-28 sm:w-32 rounded-2xl overflow-hidden border bg-elevated flex flex-col transition-all { isDraggingThis ? 'opacity-35 scale-95 border-dashed border-rose-500/70' : isDropTarget ? 'border-rose-500 ring-2 ring-rose-500 scale-[1.03]' : link.isPrimary ? 'border-gold-500 ring-2 ring-gold-500/35' : 'border-border' }"
+										>
+											<div
+												role="presentation"
+												onpointerdown={ ( e: PointerEvent ) => startPhotoDrag( e, {
+													mode       : 'draft-color',
+													targetKey  : colorDragKey,
+													variantKey : group.colorId,
+													imageKey   : link.tempId,
+													idx,
+													previewUrl : photoObj.url,
+													previewAlt : photoObj.altText,
+													fromHandle : false,
+												}) }
+												class="relative w-full aspect-3/4 overflow-hidden bg-subtle select-none sm:cursor-grab sm:active:cursor-grabbing"
+											>
+												<img src={ photoObj.url } alt={ photoObj.altText } class="w-full h-full object-cover" draggable="false" />
 												<button
 													type="button"
-													onclick={ () => toggleBatchColorPhoto( photo.key ) }
-													class="w-full h-full cursor-pointer block"
+													onpointerdown={ ( e: PointerEvent ) => {
+														e.stopPropagation();
+														startPhotoDrag( e, {
+															mode       : 'draft-color',
+															targetKey  : colorDragKey,
+															variantKey : group.colorId,
+															imageKey   : link.tempId,
+															idx,
+															previewUrl : photoObj.url,
+															previewAlt : photoObj.altText,
+															fromHandle : true,
+														});
+													} }
+													class="absolute top-1.5 left-1.5 px-2 py-1 min-h-7 rounded-full bg-black/80 hover:bg-rose-500/90 text-white text-[10px] font-bold inline-flex items-center gap-1 touch-none select-none cursor-grab active:cursor-grabbing transition-colors"
+													aria-label="Arrastrar para reordenar"
 												>
-													<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
+													<GripVertical class="w-3.5 h-3.5" />
+													<span>#{ idx + 1 }</span>
 												</button>
-												{#if ( chosen )}
-													<button
-														type="button"
-														onclick={ () => { batchColorPrimaryPhotoId = photo.key; } }
-														class="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer { isPrim ? 'bg-gold-500 text-black' : 'bg-black/70 text-white' }"
-													>
-														<Star class="w-3 h-3 { isPrim ? 'fill-current' : '' }" />
-													</button>
+												<button
+													type="button"
+													onclick={ () => toggleDraftColorImage( group, link.tempId ) }
+													class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+													aria-label="Quitar foto del color"
+												>
+													<X class="w-3.5 h-3.5" />
+												</button>
+												{#if ( link.isPrimary )}
+													<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-500 text-black text-[10px] font-bold">
+														Principal
+													</span>
 												{/if}
 											</div>
-										{/each}
-									</div>
-									<div class="flex justify-end">
-										<Button
-											type="button"
-											variant="primary"
-											size="sm"
-											onclick={ () => applyBatchPhotosToDraftColor( group.colorId ) }
-										>
-											Aplicar a las { group.variants.length } tallas
-										</Button>
-									</div>
-								{/if}
-							</div>
-						{/if}
-
-						<div class="divide-y divide-border">
-							{#each group.variants as variant ( variant.localId )}
-								{@const sortedLinks = [ ...variant.images ].sort( ( a, b ): number => a.position - b.position )}
-								<div class="p-4 space-y-3">
-									<div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
-										<div class="col-span-1 sm:col-span-2">
-											<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Talla</span>
-											<div class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-bold text-gold-500 text-center">
-												{ variant.sizeName }
+											<div class="grid grid-cols-3 divide-x divide-border border-t border-border bg-subtle">
+												<button
+													type="button"
+													disabled={ idx === 0 }
+													onclick={ () => moveDraftColorImage( group, link.tempId, -1 ) }
+													class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+													aria-label="Mover a la izquierda"
+												>
+													<ChevronLeft class="w-4 h-4" />
+												</button>
+												<button
+													type="button"
+													onclick={ () => setDraftColorPrimary( group, link.tempId ) }
+													class="h-9 flex items-center justify-center transition-colors cursor-pointer { link.isPrimary ? 'bg-gold-500/15 text-gold-500' : 'text-secondary hover:text-gold-500 hover:bg-elevated' }"
+													aria-label="Marcar como principal"
+												>
+													<Star class="w-4 h-4 { link.isPrimary ? 'fill-current' : '' }" />
+												</button>
+												<button
+													type="button"
+													disabled={ idx === sharedGallery.length - 1 }
+													onclick={ () => moveDraftColorImage( group, link.tempId, 1 ) }
+													class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+													aria-label="Mover a la derecha"
+												>
+													<ChevronRight class="w-4 h-4" />
+												</button>
 											</div>
 										</div>
+									{/if}
+								{/each}
 
-										<div class="col-span-1 sm:col-span-3">
+								<button
+									type="button"
+									onclick={ () => { activeColorPoolPickerId = activeColorPoolPickerId === group.colorId ? null : group.colorId; } }
+									class="w-28 sm:w-32 min-h-40 rounded-2xl border-2 border-dashed border-rose-400/45 bg-rose-500/[0.04] hover:border-gold-500 hover:bg-gold-500/10 text-rose-500 dark:text-rose-400 hover:text-gold-600 dark:hover:text-gold-400 text-xs font-semibold flex flex-col items-center justify-center gap-2 transition-all cursor-pointer"
+								>
+									<ImagePlus class="w-5 h-5" />
+									<span>Pool</span>
+								</button>
+							</div>
+
+							{#if ( activeColorPoolPickerId === group.colorId )}
+								<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
+									<div class="flex items-center justify-between">
+										<span class="text-[11px] font-bold text-gold-500">
+											Vincular / desvincular fotos para todo el color { group.colorName }
+										</span>
+										<button
+											type="button"
+											onclick={ () => { activeColorPoolPickerId = null; } }
+											class="text-secondary hover:text-primary cursor-pointer"
+											aria-label="Cerrar selector"
+										>
+											<X class="w-3.5 h-3.5" />
+										</button>
+									</div>
+									{#if ( poolPhotos.length === 0 )}
+										<p class="text-xs text-secondary">No hay fotos en el pool aún.</p>
+									{:else}
+										<div class="flex flex-wrap gap-2.5">
+											{#each poolPhotos as photo ( photo.key )}
+												{@const isLinked = sharedGallery.some( ( img: DraftVariantImageLink ): boolean => img.tempId === photo.key )}
+												<button
+													type="button"
+													onclick={ () => toggleDraftColorImage( group, photo.key ) }
+													class="relative w-20 h-24 rounded-2xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
+												>
+													<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
+													{#if ( isLinked )}
+														<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+															<Check class="w-3 h-3" />
+														</span>
+													{/if}
+												</button>
+											{/each}
+										</div>
+									{/if}
+								</div>
+							{/if}
+						</div>
+
+						<!-- Filas compactas de tallas -->
+						<div class="p-3 sm:p-4 space-y-2.5 bg-subtle/60">
+							{#each group.variants as variant ( variant.localId )}
+								{@const sortedLinks = [ ...variant.images ].sort( ( a, b ): number => a.position - b.position )}
+								{@const isCustom = isDraftVariantCustomized( sharedGallery, variant )}
+								{@const isCustomExpanded = expandedCustomPhotoVariantId === variant.localId}
+								{@const varDragKey = `draft-var:${ variant.localId }`}
+								<div class="px-3 py-2.5 rounded-2xl bg-base dark:bg-elevated/45 border border-rose-400/25 hover:border-gold-500/55 transition-all shadow-[0_4px_16px_-6px_rgba(236,72,153,0.12)] hover:shadow-[0_8px_24px_-6px_rgba(212,175,55,0.22)] space-y-2.5">
+									<div class="flex flex-wrap lg:flex-nowrap items-end gap-2.5">
+										<div class="shrink-0 flex flex-col items-start gap-1">
+											<span class="text-[10px] font-semibold text-secondary uppercase leading-none">Talla</span>
+											<span class="inline-flex items-center justify-center min-w-12 h-9 px-3 rounded-full bg-linear-to-r from-gold-500/18 to-rose-500/12 border border-gold-500/50 text-xs font-bold text-gold-700 dark:text-gold-300 shadow-xs">
+												{ variant.sizeName }
+											</span>
+										</div>
+
+										<div class="flex-1 min-w-44">
 											<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">SKU</span>
 											<input
 												type="text"
 												value={ variant.sku }
 												oninput={ ( e: Event ) => updateDraftField( variant.localId, { sku: ( e.target as HTMLInputElement ).value } ) }
-												class="glow-field w-full px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-mono text-primary"
+												class="glow-field w-full h-9 px-3 rounded-xl border text-xs font-mono text-primary"
 											/>
 										</div>
 
-										<div class="col-span-1 sm:col-span-2">
+										<div class="w-28 sm:w-30 shrink-0">
 											<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Stock</span>
 											<InputNumber
 												size="sm"
@@ -1187,14 +1651,14 @@
 											/>
 										</div>
 
-										<div class="col-span-1 sm:col-span-2">
+										<div class="w-34 sm:w-36 shrink-0">
 											<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Precio (opc.)</span>
 											<InputNumber
 												size="sm"
 												min={ 0 }
 												step={ 1000 }
 												value={ variant.price ?? '' }
-												placeholder="Base"
+												placeholder="Precio base"
 												onValueChange={ ( nextVal: string ) => {
 													const val: string = nextVal.trim();
 													updateDraftField( variant.localId, { price: val ? Number( val ) : null } );
@@ -1202,14 +1666,14 @@
 											/>
 										</div>
 
-										<div class="col-span-1 sm:col-span-2">
+										<div class="w-34 sm:w-36 shrink-0">
 											<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Oferta (opc.)</span>
 											<InputNumber
 												size="sm"
 												min={ 0 }
 												step={ 1000 }
 												value={ variant.discountPrice ?? '' }
-												placeholder="Base"
+												placeholder="Sin oferta"
 												onValueChange={ ( nextVal: string ) => {
 													const val: string = nextVal.trim();
 													updateDraftField( variant.localId, { discountPrice: val ? Number( val ) : null } );
@@ -1217,111 +1681,227 @@
 											/>
 										</div>
 
-										<div class="col-span-1 flex justify-end">
+										<div class="shrink-0 flex items-center gap-1.5 ml-auto">
+											<Tooltip text={ isCustom ? 'Editar fotos propias' : 'Personalizar fotos' }>
+												{#snippet children()}
+													<button
+														type="button"
+														onclick={ () => {
+															expandedCustomPhotoVariantId = isCustomExpanded ? null : variant.localId;
+														} }
+														class="w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer { isCustom || isCustomExpanded ? 'bg-rose-500/15 border-rose-400/60 text-rose-500 dark:text-rose-300' : 'bg-elevated border-border text-secondary hover:text-gold-500 hover:border-gold-500/50' }"
+														aria-label="Personalizar fotos"
+													>
+														<Camera class="w-4 h-4" />
+													</button>
+												{/snippet}
+											</Tooltip>
+
 											<Tooltip text="Eliminar variante">
 												{#snippet children()}
 													<button
 														type="button"
 														onclick={ () => removeDraftVariant( variant.localId ) }
-														class="w-9 h-9 rounded-xl bg-elevated border border-border hover:border-rose-500/40 hover:bg-rose-500/10 text-secondary hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+														class="glow-interactive glow-danger-icon group w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-50"
 														aria-label="Eliminar variante"
 													>
-														<Trash2 class="w-4 h-4" />
+														<span aria-hidden="true" class="glow-shimmer"></span>
+														<span class="glow-icon-box relative z-10 inline-flex items-center justify-center">
+															<Trash2 class="w-4 h-4" />
+														</span>
 													</button>
 												{/snippet}
 											</Tooltip>
 										</div>
 									</div>
 
-									<div class="flex flex-wrap items-center gap-2 pt-1">
-										<span class="text-[11px] font-semibold text-secondary mr-1">
-											Fotos ({ sortedLinks.length }):
-										</span>
+									{#if ( isCustom && !isCustomExpanded )}
+										<div class="flex flex-wrap items-center gap-2 pt-0.5">
+											<span class="px-2 py-0.5 rounded-full bg-rose-500/12 border border-rose-400/40 text-[10px] font-semibold text-rose-600 dark:text-rose-300">
+												Fotos propias ({ sortedLinks.length })
+											</span>
+											<button
+												type="button"
+												onclick={ () => restoreDraftVariantToColor( group, variant.localId ) }
+												class="inline-flex items-center gap-1 text-[11px] font-medium text-secondary hover:text-gold-500 cursor-pointer"
+											>
+												<RotateCcw class="w-3 h-3" />
+												<span>Restaurar del color</span>
+											</button>
+										</div>
+									{/if}
 
-										{#each sortedLinks as link, idx ( link.tempId )}
-											{@const photoObj = poolPhotos.find( ( p: SelectablePoolPhoto ): boolean => p.key === link.tempId )}
-											{#if ( photoObj )}
-												<div class="relative w-14 h-18 rounded-xl overflow-hidden border { link.isPrimary ? 'border-gold-500 ring-1 ring-gold-500/40' : 'border-border' } group">
-													<img src={ photoObj.url } alt={ photoObj.altText } class="w-full h-full object-cover" />
-													<div class="absolute inset-x-0 bottom-0 bg-black/75 flex items-center justify-between px-1 py-0.5">
-														<button
-															type="button"
-															disabled={ idx === 0 }
-															onclick={ () => moveDraftVariantImage( variant.localId, link.tempId, -1 ) }
-															class="text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-														>
-															<ChevronLeft class="w-3 h-3" />
-														</button>
-														<button
-															type="button"
-															onclick={ () => setDraftVariantPrimary( variant.localId, link.tempId ) }
-															class="{ link.isPrimary ? 'text-gold-400' : 'text-white/70 hover:text-gold-400' } cursor-pointer"
-														>
-															<Star class="w-3 h-3 { link.isPrimary ? 'fill-current' : '' }" />
-														</button>
-														<button
-															type="button"
-															disabled={ idx === sortedLinks.length - 1 }
-															onclick={ () => moveDraftVariantImage( variant.localId, link.tempId, 1 ) }
-															class="text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-														>
-															<ChevronRight class="w-3 h-3" />
-														</button>
-													</div>
+									{#if ( isCustomExpanded )}
+										<div class="p-3.5 rounded-2xl bg-linear-to-br from-rose-500/[0.05] via-subtle/70 to-gold-500/[0.04] border border-rose-400/25 space-y-2.5">
+											<div class="flex flex-wrap items-center justify-between gap-2">
+												<span class="text-xs font-semibold text-rose-600 dark:text-rose-300">
+													Fotos personalizadas para { group.colorName } ({ variant.sizeName })
+												</span>
+												{#if ( isCustom )}
 													<button
 														type="button"
-														onclick={ () => toggleDraftVariantImage( variant.localId, link.tempId ) }
-														class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+														onclick={ () => restoreDraftVariantToColor( group, variant.localId ) }
+														class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-elevated border border-border hover:border-gold-500/50 text-[11px] font-semibold text-secondary hover:text-gold-500 transition-colors cursor-pointer"
 													>
-														<X class="w-2.5 h-2.5" />
+														<RotateCcw class="w-3 h-3" />
+														<span>Restaurar fotos del color</span>
 													</button>
-												</div>
-											{/if}
-										{/each}
+												{/if}
+											</div>
 
-										<button
-											type="button"
-											onclick={ () => { activeVariantPhotoPickerId = activeVariantPhotoPickerId === variant.localId ? null : variant.localId; } }
-											class="h-18 px-3 rounded-xl border border-dashed border-border hover:border-rose-500/50 hover:bg-rose-500/5 text-secondary hover:text-rose-500 text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-										>
-											<ImagePlus class="w-3.5 h-3.5" />
-											<span>Pool</span>
-										</button>
-									</div>
+											<div class="flex flex-wrap items-stretch gap-3">
+												{#each sortedLinks as link, idx ( link.tempId )}
+													{@const photoObj = poolPhotos.find( ( p: SelectablePoolPhoto ): boolean => p.key === link.tempId )}
+													{#if ( photoObj )}
+														{@const isDraggingThis = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === varDragKey && photoDrag.imageKey === link.tempId )}
+														{@const isDropTarget = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === varDragKey && photoDrag.overIdx === idx && photoDrag.fromIdx !== idx )}
+														<div
+															data-photo-drag-variant={ varDragKey }
+															data-photo-drag-index={ idx }
+															class="w-28 sm:w-32 rounded-2xl overflow-hidden border bg-elevated flex flex-col transition-all { isDraggingThis ? 'opacity-35 scale-95 border-dashed border-rose-500/70' : isDropTarget ? 'border-rose-500 ring-2 ring-rose-500 scale-[1.03]' : link.isPrimary ? 'border-gold-500 ring-2 ring-gold-500/35' : 'border-border' }"
+														>
+															<div
+																role="presentation"
+																onpointerdown={ ( e: PointerEvent ) => startPhotoDrag( e, {
+																	mode       : 'draft-variant',
+																	targetKey  : varDragKey,
+																	variantKey : variant.localId,
+																	imageKey   : link.tempId,
+																	idx,
+																	previewUrl : photoObj.url,
+																	previewAlt : photoObj.altText,
+																	fromHandle : false,
+																}) }
+																class="relative w-full aspect-3/4 overflow-hidden bg-subtle select-none sm:cursor-grab sm:active:cursor-grabbing"
+															>
+																<img src={ photoObj.url } alt={ photoObj.altText } class="w-full h-full object-cover" draggable="false" />
+																<button
+																	type="button"
+																	onpointerdown={ ( e: PointerEvent ) => {
+																		e.stopPropagation();
+																		startPhotoDrag( e, {
+																			mode       : 'draft-variant',
+																			targetKey  : varDragKey,
+																			variantKey : variant.localId,
+																			imageKey   : link.tempId,
+																			idx,
+																			previewUrl : photoObj.url,
+																			previewAlt : photoObj.altText,
+																			fromHandle : true,
+																		});
+																	} }
+																	class="absolute top-1.5 left-1.5 px-2 py-1 min-h-7 rounded-full bg-black/80 hover:bg-rose-500/90 text-white text-[10px] font-bold inline-flex items-center gap-1 touch-none select-none cursor-grab active:cursor-grabbing transition-colors"
+																	aria-label="Arrastrar para reordenar"
+																>
+																	<GripVertical class="w-3.5 h-3.5" />
+																	<span>#{ idx + 1 }</span>
+																</button>
+																<button
+																	type="button"
+																	onclick={ () => {
+																		markVariantCustomized( variant.localId );
+																		toggleDraftVariantImage( variant.localId, link.tempId );
+																	} }
+																	class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+																	aria-label="Quitar foto"
+																>
+																	<X class="w-3.5 h-3.5" />
+																</button>
+																{#if ( link.isPrimary )}
+																	<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-500 text-black text-[10px] font-bold">
+																		Principal
+																	</span>
+																{/if}
+															</div>
+															<div class="grid grid-cols-3 divide-x divide-border border-t border-border bg-subtle">
+																<button
+																	type="button"
+																	disabled={ idx === 0 }
+																	onclick={ () => {
+																		markVariantCustomized( variant.localId );
+																		moveDraftVariantImage( variant.localId, link.tempId, -1 );
+																	} }
+																	class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+																	aria-label="Mover a la izquierda"
+																>
+																	<ChevronLeft class="w-4 h-4" />
+																</button>
+																<button
+																	type="button"
+																	onclick={ () => {
+																		markVariantCustomized( variant.localId );
+																		setDraftVariantPrimary( variant.localId, link.tempId );
+																	} }
+																	class="h-9 flex items-center justify-center transition-colors cursor-pointer { link.isPrimary ? 'bg-gold-500/15 text-gold-500' : 'text-secondary hover:text-gold-500 hover:bg-elevated' }"
+																	aria-label="Marcar como principal"
+																>
+																	<Star class="w-4 h-4 { link.isPrimary ? 'fill-current' : '' }" />
+																</button>
+																<button
+																	type="button"
+																	disabled={ idx === sortedLinks.length - 1 }
+																	onclick={ () => {
+																		markVariantCustomized( variant.localId );
+																		moveDraftVariantImage( variant.localId, link.tempId, 1 );
+																	} }
+																	class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+																	aria-label="Mover a la derecha"
+																>
+																	<ChevronRight class="w-4 h-4" />
+																</button>
+															</div>
+														</div>
+													{/if}
+												{/each}
 
-									{#if ( activeVariantPhotoPickerId === variant.localId )}
-										<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
-											<div class="flex items-center justify-between">
-												<span class="text-[11px] font-bold text-gold-500">
-													Vincular / desvincular fotos para { group.colorName } ({ variant.sizeName })
-												</span>
 												<button
 													type="button"
-													onclick={ () => { activeVariantPhotoPickerId = null; } }
-													class="text-secondary hover:text-primary cursor-pointer"
+													onclick={ () => { activeVariantPhotoPickerId = activeVariantPhotoPickerId === variant.localId ? null : variant.localId; } }
+													class="w-28 sm:w-32 min-h-40 rounded-2xl border-2 border-dashed border-rose-400/45 bg-rose-500/[0.04] hover:border-gold-500 hover:bg-gold-500/10 text-rose-500 dark:text-rose-400 hover:text-gold-600 dark:hover:text-gold-400 text-xs font-semibold flex flex-col items-center justify-center gap-2 transition-all cursor-pointer"
 												>
-													<X class="w-3.5 h-3.5" />
+													<ImagePlus class="w-5 h-5" />
+													<span>Pool</span>
 												</button>
 											</div>
-											{#if ( poolPhotos.length === 0 )}
-												<p class="text-xs text-secondary">No hay fotos en el pool aún.</p>
-											{:else}
-												<div class="flex flex-wrap gap-2">
-													{#each poolPhotos as photo ( photo.key )}
-														{@const isLinked = variant.images.some( ( img: DraftVariantImageLink ): boolean => img.tempId === photo.key )}
+
+											{#if ( activeVariantPhotoPickerId === variant.localId )}
+												<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
+													<div class="flex items-center justify-between">
+														<span class="text-[11px] font-bold text-gold-500">
+															Vincular / desvincular fotos para { group.colorName } ({ variant.sizeName })
+														</span>
 														<button
 															type="button"
-															onclick={ () => toggleDraftVariantImage( variant.localId, photo.key ) }
-															class="relative w-14 h-18 rounded-xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
+															onclick={ () => { activeVariantPhotoPickerId = null; } }
+															class="text-secondary hover:text-primary cursor-pointer"
 														>
-															<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
-															{#if ( isLinked )}
-																<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center">
-																	<Check class="w-2.5 h-2.5" />
-																</span>
-															{/if}
+															<X class="w-3.5 h-3.5" />
 														</button>
-													{/each}
+													</div>
+													{#if ( poolPhotos.length === 0 )}
+														<p class="text-xs text-secondary">No hay fotos en el pool aún.</p>
+													{:else}
+														<div class="flex flex-wrap gap-2.5">
+															{#each poolPhotos as photo ( photo.key )}
+																{@const isLinked = variant.images.some( ( img: DraftVariantImageLink ): boolean => img.tempId === photo.key )}
+																<button
+																	type="button"
+																	onclick={ () => {
+																		markVariantCustomized( variant.localId );
+																		toggleDraftVariantImage( variant.localId, photo.key );
+																	} }
+																	class="relative w-20 h-24 rounded-2xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
+																>
+																	<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
+																	{#if ( isLinked )}
+																		<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+																			<Check class="w-3 h-3" />
+																		</span>
+																	{/if}
+																</button>
+															{/each}
+														</div>
+													{/if}
 												</div>
 											{/if}
 										</div>
@@ -1329,171 +1909,273 @@
 								</div>
 							{/each}
 						</div>
-					</div>
+					</AccordionItem>
 				{/each}
-			</div>
+			</Accordion>
 		{:else}
 			<!-- MODO EDICIÓN: Variantes en Vivo -->
-			<div class="space-y-4">
+			<Accordion type="single" bind:value={ openColorGroupId }>
 				{#each liveColorGroups as group ( group.colorId )}
-					{@const groupVariantIds = group.variants.map( ( v: ProductVariantWithImages ): string => v.id )}
-					<div class="rounded-3xl bg-subtle border border-border overflow-hidden">
-						<div class="p-4 bg-elevated/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
-							<div class="flex items-center gap-3">
+					{@const sharedGallery = getLiveColorSharedGallery( group )}
+					{@const colorDragKey = `live-color:${ group.colorId }`}
+					<AccordionItem value={ group.colorId }>
+						{#snippet trigger()}
+							<div class="flex items-center gap-3 flex-wrap">
 								<span
-									class="w-6 h-6 rounded-full border border-white/20 shadow-sm shrink-0"
+									class="w-7 h-7 rounded-full ring-2 ring-white/80 dark:ring-white/20 shadow-md shrink-0"
 									style="background-color: { group.colorHex };"
 								></span>
-								<div>
+								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-bold text-sm text-gold-500">{ group.colorName }</span>
-									<span class="text-xs text-secondary ml-2">
-										({ group.variants.length } tallas · Stock total: <strong class="text-primary">{ group.totalStock }</strong>)
+									<span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-400/30 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+										{ group.variants.length } tallas
+									</span>
+									<span class="px-2.5 py-0.5 rounded-full bg-gold-500/12 border border-gold-500/35 text-[11px] font-semibold text-gold-600 dark:text-gold-400">
+										Stock: { group.totalStock }
+									</span>
+									<span class="px-2.5 py-0.5 rounded-full bg-elevated border border-border text-[11px] font-medium text-secondary">
+										{ sharedGallery.length } { sharedGallery.length === 1 ? 'foto' : 'fotos' }
 									</span>
 								</div>
 							</div>
+						{/snippet}
 
-							<Button
-								type="button"
-								variant="secondary"
-								size="sm"
-								onclick={ () => openColorBatchPhotoAssigner( group.colorId ) }
-								class="gap-1.5"
-							>
-								<ImagePlus class="w-3.5 h-3.5 text-rose-500" />
-								<span>Asignar fotos a todo el color</span>
-							</Button>
-						</div>
+						<!-- Galería compartida del color -->
+						<div class="p-4 border-b border-rose-400/20 bg-linear-to-br from-rose-500/[0.04] via-subtle/70 to-gold-500/[0.04] space-y-3">
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+								<span class="text-xs font-semibold text-gold-600 dark:text-gold-400">
+									Galería del color { group.colorName } ({ sharedGallery.length })
+								</span>
+								<span class="text-[11px] font-normal text-secondary/80">
+									Se aplica a todas las tallas · Arrastra desde ⋮⋮ para ordenar (la #1 será principal)
+								</span>
+							</div>
 
-						{#if ( activeColorPhotoGroupKey === group.colorId )}
-							<div class="p-4 bg-rose-500/5 border-b border-rose-500/20 space-y-3">
-								<div class="flex items-center justify-between">
-									<span class="text-xs font-bold text-gold-500">
-										Selecciona fotos del pool para asociar a todas las tallas de { group.colorName }
-									</span>
-									<button
-										type="button"
-										onclick={ () => { activeColorPhotoGroupKey = null; } }
-										class="p-1 text-secondary hover:text-primary cursor-pointer"
+							<div class="flex flex-wrap items-stretch gap-3">
+								{#each sharedGallery as img, idx ( img.id )}
+									{@const resolvedUrl = resolveProductImageUrl( img.url, productSlug )}
+									{@const resolvedAlt = img.altText || group.colorName}
+									{@const isDraggingThis = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === colorDragKey && photoDrag.imageKey === img.id )}
+									{@const isDropTarget = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === colorDragKey && photoDrag.overIdx === idx && photoDrag.fromIdx !== idx )}
+									<div
+										data-photo-drag-variant={ colorDragKey }
+										data-photo-drag-index={ idx }
+										class="w-28 sm:w-32 rounded-2xl overflow-hidden border bg-elevated flex flex-col transition-all { isDraggingThis ? 'opacity-35 scale-95 border-dashed border-rose-500/70' : isDropTarget ? 'border-rose-500 ring-2 ring-rose-500 scale-[1.03]' : img.isPrimary ? 'border-gold-500 ring-2 ring-gold-500/35' : 'border-border' }"
 									>
-										<X class="w-4 h-4" />
-									</button>
-								</div>
+										<div
+											role="presentation"
+											onpointerdown={ ( e: PointerEvent ) => startPhotoDrag( e, {
+												mode       : 'live-color',
+												targetKey  : colorDragKey,
+												variantKey : group.colorId,
+												imageKey   : img.id,
+												idx,
+												previewUrl : resolvedUrl,
+												previewAlt : resolvedAlt,
+												fromHandle : false,
+											}) }
+											class="relative w-full aspect-3/4 overflow-hidden bg-subtle select-none sm:cursor-grab sm:active:cursor-grabbing"
+										>
+											<img
+												src={ resolvedUrl }
+												alt={ resolvedAlt }
+												class="w-full h-full object-cover"
+												draggable="false"
+											/>
+											<button
+												type="button"
+												onpointerdown={ ( e: PointerEvent ) => {
+													e.stopPropagation();
+													startPhotoDrag( e, {
+														mode       : 'live-color',
+														targetKey  : colorDragKey,
+														variantKey : group.colorId,
+														imageKey   : img.id,
+														idx,
+														previewUrl : resolvedUrl,
+														previewAlt : resolvedAlt,
+														fromHandle : true,
+													});
+												} }
+												class="absolute top-1.5 left-1.5 px-2 py-1 min-h-7 rounded-full bg-black/80 hover:bg-rose-500/90 text-white text-[10px] font-bold inline-flex items-center gap-1 touch-none select-none cursor-grab active:cursor-grabbing transition-colors"
+												aria-label="Arrastrar para reordenar"
+											>
+												<GripVertical class="w-3.5 h-3.5" />
+												<span>#{ idx + 1 }</span>
+											</button>
+											<button
+												type="button"
+												onclick={ () => toggleLiveColorImage( group, img.id ) }
+												class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+												aria-label="Quitar foto del color"
+											>
+												<X class="w-3.5 h-3.5" />
+											</button>
+											{#if ( img.isPrimary )}
+												<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-500 text-black text-[10px] font-bold">
+													Principal
+												</span>
+											{/if}
+										</div>
+										<div class="grid grid-cols-3 divide-x divide-border border-t border-border bg-subtle">
+											<button
+												type="button"
+												disabled={ idx === 0 }
+												onclick={ () => moveLiveColorImage( group, img.id, -1 ) }
+												class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+												aria-label="Mover a la izquierda"
+											>
+												<ChevronLeft class="w-4 h-4" />
+											</button>
+											<button
+												type="button"
+												onclick={ () => setLiveColorPrimary( group, img.id ) }
+												class="h-9 flex items-center justify-center transition-colors cursor-pointer { img.isPrimary ? 'bg-gold-500/15 text-gold-500' : 'text-secondary hover:text-gold-500 hover:bg-elevated' }"
+												aria-label="Marcar como principal"
+											>
+												<Star class="w-4 h-4 { img.isPrimary ? 'fill-current' : '' }" />
+											</button>
+											<button
+												type="button"
+												disabled={ idx === sharedGallery.length - 1 }
+												onclick={ () => moveLiveColorImage( group, img.id, 1 ) }
+												class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+												aria-label="Mover a la derecha"
+											>
+												<ChevronRight class="w-4 h-4" />
+											</button>
+										</div>
+									</div>
+								{/each}
 
-								{#if ( poolPhotos.length === 0 )}
-									<p class="text-xs text-secondary">No hay fotos en el pool aún.</p>
-								{:else}
-									<div class="flex flex-wrap gap-2.5">
-										{#each poolPhotos as photo ( photo.key )}
-											{@const chosen = batchColorPhotoIds.includes( photo.key )}
-											{@const isPrim = batchColorPrimaryPhotoId === photo.key}
-											<div class="relative w-16 h-20 rounded-xl overflow-hidden border-2 { chosen ? 'border-rose-500' : 'border-border opacity-70' }">
+								<button
+									type="button"
+									onclick={ () => { activeColorPoolPickerId = activeColorPoolPickerId === group.colorId ? null : group.colorId; } }
+									class="w-28 sm:w-32 min-h-40 rounded-2xl border-2 border-dashed border-rose-400/45 bg-rose-500/[0.04] hover:border-gold-500 hover:bg-gold-500/10 text-rose-500 dark:text-rose-400 hover:text-gold-600 dark:hover:text-gold-400 text-xs font-semibold flex flex-col items-center justify-center gap-2 transition-all cursor-pointer"
+								>
+									<ImagePlus class="w-5 h-5" />
+									<span>Pool</span>
+								</button>
+							</div>
+
+							{#if ( activeColorPoolPickerId === group.colorId )}
+								<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
+									<div class="flex items-center justify-between">
+										<span class="text-[11px] font-bold text-gold-500">
+											Fotos del pool para todo el color { group.colorName }
+										</span>
+										<button
+											type="button"
+											onclick={ () => { activeColorPoolPickerId = null; } }
+											class="text-secondary hover:text-primary cursor-pointer"
+											aria-label="Cerrar selector"
+										>
+											<X class="w-3.5 h-3.5" />
+										</button>
+									</div>
+
+									{#if ( poolPhotos.length === 0 )}
+										<p class="text-xs text-secondary">No hay fotos en el pool. Sube fotos primero en la sección superior Pool de Imágenes.</p>
+									{:else}
+										<div class="flex flex-wrap gap-2.5">
+											{#each poolPhotos as photo ( photo.key )}
+												{@const isLinked = sharedGallery.some( ( img: VariantImageResponse ): boolean => img.id === photo.key )}
 												<button
 													type="button"
-													onclick={ () => toggleBatchColorPhoto( photo.key ) }
-													class="w-full h-full cursor-pointer block"
+													onclick={ () => toggleLiveColorImage( group, photo.key ) }
+													class="relative w-20 h-24 rounded-2xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
 												>
 													<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
+													{#if ( isLinked )}
+														<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+															<Check class="w-3 h-3" />
+														</span>
+													{/if}
 												</button>
-												{#if ( chosen )}
-													<button
-														type="button"
-														onclick={ () => { batchColorPrimaryPhotoId = photo.key; } }
-														class="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer { isPrim ? 'bg-gold-500 text-black' : 'bg-black/70 text-white' }"
-													>
-														<Star class="w-3 h-3 { isPrim ? 'fill-current' : '' }" />
-													</button>
-												{/if}
-											</div>
-										{/each}
-									</div>
-									<div class="flex justify-end">
-										<Button
-											type="button"
-											variant="primary"
-											size="sm"
-											disabled={ isMutatingVariant }
-											onclick={ () => applyBatchPhotosToLiveColor( groupVariantIds ) }
-										>
-											Aplicar a las { group.variants.length } tallas
-										</Button>
-									</div>
-								{/if}
-							</div>
-						{/if}
+											{/each}
+										</div>
+									{/if}
+								</div>
+							{/if}
+						</div>
 
-						<div class="divide-y divide-border">
+						<!-- Filas compactas de tallas -->
+						<div class="p-3 sm:p-4 space-y-2.5 bg-subtle/60">
 							{#each group.variants as variant ( variant.id )}
 								{@const buf          = editBuffers[ variant.id ]}
 								{@const isSavingThis = savingVariantId === variant.id}
-								{@const isDirty      = isLiveVariantDirty( variant )}
 								{@const sortedImages = [ ...( variant.images || [] ) ].sort( ( a, b ): number => a.position - b.position )}
+								{@const isCustom = isLiveVariantCustomized( sharedGallery, variant )}
+								{@const isCustomExpanded = expandedCustomPhotoVariantId === variant.id}
+								{@const varDragKey = `live-var:${ variant.id }`}
 
-								<div class="p-4 space-y-3">
+								<div class="px-3 py-2.5 rounded-2xl bg-base dark:bg-elevated/45 border border-rose-400/25 hover:border-gold-500/55 transition-all shadow-[0_4px_16px_-6px_rgba(236,72,153,0.12)] hover:shadow-[0_8px_24px_-6px_rgba(212,175,55,0.22)] space-y-2.5">
 									{#if ( buf )}
-										<div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
-											<div class="col-span-1 sm:col-span-2">
-												<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Talla</span>
-												<div class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-bold text-gold-500 text-center">
+										<div class="flex flex-wrap lg:flex-nowrap items-end gap-2.5">
+											<div class="shrink-0 flex flex-col items-start gap-1">
+												<span class="text-[10px] font-semibold text-secondary uppercase leading-none">Talla</span>
+												<span class="inline-flex items-center justify-center min-w-12 h-9 px-3 rounded-full bg-linear-to-r from-gold-500/18 to-rose-500/12 border border-gold-500/50 text-xs font-bold text-gold-700 dark:text-gold-300 shadow-xs">
 													{ variant.size?.name || 'Único' }
-												</div>
+												</span>
 											</div>
 
-											<div class="col-span-1 sm:col-span-3">
+											<div class="flex-1 min-w-44">
 												<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">SKU</span>
 												<input
 													type="text"
 													bind:value={ buf.sku }
-													class="glow-field w-full px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-mono text-primary"
+													oninput={ ( e: Event ) => onUpdateLiveVariant( variant.id, { sku : ( e.target as HTMLInputElement ).value } ) }
+													class="glow-field w-full h-9 px-3 rounded-xl border text-xs font-mono text-primary"
 												/>
 											</div>
 
-											<div class="col-span-1 sm:col-span-2">
+											<div class="w-28 sm:w-30 shrink-0">
 												<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Stock</span>
 												<InputNumber
 													size="sm"
 													min={ 0 }
 													step={ 1 }
 													bind:value={ buf.stock }
+													onValueChange={ ( nextVal: string ) => onUpdateLiveVariant( variant.id, { stock : Math.max( 0, Number( nextVal ) || 0 ) } ) }
 												/>
 											</div>
 
-											<div class="col-span-1 sm:col-span-2">
+											<div class="w-34 sm:w-36 shrink-0">
 												<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Precio (opc.)</span>
 												<InputNumber
 													size="sm"
 													min={ 0 }
 													step={ 1000 }
 													bind:value={ buf.price }
-													placeholder="Base"
+													onValueChange={ ( nextVal: string ) => onUpdateLiveVariant( variant.id, { price : nextVal.trim().length > 0 ? Number( nextVal ) : null } ) }
+													placeholder="Precio base"
 												/>
 											</div>
 
-											<div class="col-span-1 sm:col-span-2">
+											<div class="w-34 sm:w-36 shrink-0">
 												<span class="text-[10px] font-semibold text-secondary uppercase block mb-1">Oferta (opc.)</span>
 												<InputNumber
 													size="sm"
 													min={ 0 }
 													step={ 1000 }
 													bind:value={ buf.discountPrice }
-													placeholder="Base"
+													onValueChange={ ( nextVal: string ) => onUpdateLiveVariant( variant.id, { discountPrice : nextVal.trim().length > 0 ? Number( nextVal ) : null } ) }
+													placeholder="Sin oferta"
 												/>
 											</div>
 
-											<div class="col-span-1 flex items-center justify-end gap-1.5">
-												<Tooltip text={ isDirty ? 'Guardar cambios de variante' : 'Sin cambios' }>
+											<div class="shrink-0 flex items-center gap-1.5 ml-auto">
+												<Tooltip text={ isCustom ? 'Editar fotos propias' : 'Personalizar fotos' }>
 													{#snippet children()}
 														<button
 															type="button"
-															disabled={ !isDirty || isSavingThis }
-															onclick={ () => handleSaveLiveVariant( variant ) }
-															class="glow-interactive w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed { isDirty ? 'glow-pill-active text-white' : 'bg-elevated text-secondary border-border' }"
-															aria-label="Guardar variante"
+															onclick={ () => {
+																expandedCustomPhotoVariantId = isCustomExpanded ? null : variant.id;
+															} }
+															class="w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer { isCustom || isCustomExpanded ? 'bg-rose-500/15 border-rose-400/60 text-rose-500 dark:text-rose-300' : 'bg-elevated border-border text-secondary hover:text-gold-500 hover:border-gold-500/50' }"
+															aria-label="Personalizar fotos"
 														>
-															{#if ( isSavingThis )}
-																<Loader2 class="w-4 h-4 animate-spin" />
-															{:else}
-																<Save class="w-4 h-4" />
-															{/if}
+															<Camera class="w-4 h-4" />
 														</button>
 													{/snippet}
 												</Tooltip>
@@ -1504,10 +2186,13 @@
 															type="button"
 															disabled={ isSavingThis }
 															onclick={ () => onDeleteLiveVariant( variant.id ) }
-															class="w-9 h-9 rounded-xl bg-elevated border border-border hover:border-rose-500/40 hover:bg-rose-500/10 text-secondary hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+															class="glow-interactive glow-danger-icon group w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-50"
 															aria-label="Eliminar variante"
 														>
-															<Trash2 class="w-4 h-4" />
+															<span aria-hidden="true" class="glow-shimmer"></span>
+															<span class="glow-icon-box relative z-10 inline-flex items-center justify-center">
+																<Trash2 class="w-4 h-4" />
+															</span>
 														</button>
 													{/snippet}
 												</Tooltip>
@@ -1515,97 +2200,202 @@
 										</div>
 									{/if}
 
-									<div class="flex flex-wrap items-center gap-2 pt-1">
-										<span class="text-[11px] font-semibold text-secondary mr-1">
-											Fotos ({ sortedImages.length }):
-										</span>
+									{#if ( isCustom && !isCustomExpanded )}
+										<div class="flex flex-wrap items-center gap-2 pt-0.5">
+											<span class="px-2 py-0.5 rounded-full bg-rose-500/12 border border-rose-400/40 text-[10px] font-semibold text-rose-600 dark:text-rose-300">
+												Fotos propias ({ sortedImages.length })
+											</span>
+											<button
+												type="button"
+												onclick={ () => restoreLiveVariantToColor( group, variant.id ) }
+												class="inline-flex items-center gap-1 text-[11px] font-medium text-secondary hover:text-gold-500 cursor-pointer"
+											>
+												<RotateCcw class="w-3 h-3" />
+												<span>Restaurar del color</span>
+											</button>
+										</div>
+									{/if}
 
-										{#each sortedImages as img, idx ( img.id )}
-											<div class="relative w-14 h-18 rounded-xl overflow-hidden border { img.isPrimary ? 'border-gold-500 ring-1 ring-gold-500/40' : 'border-border' } group">
-												<img
-													src={ resolveProductImageUrl( img.url, productSlug ) }
-													alt={ img.altText || group.colorName }
-													class="w-full h-full object-cover"
-												/>
-												<div class="absolute inset-x-0 bottom-0 bg-black/75 flex items-center justify-between px-1 py-0.5">
-													<button
-														type="button"
-														disabled={ idx === 0 }
-														onclick={ () => handleMoveLiveVariantImage( variant, img, -1 ) }
-														class="text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-													>
-														<ChevronLeft class="w-3 h-3" />
-													</button>
-													<button
-														type="button"
-														onclick={ () => onUpdateLiveVariantImg( variant.id, img.id, { isPrimary: true } ) }
-														class="{ img.isPrimary ? 'text-gold-400' : 'text-white/70 hover:text-gold-400' } cursor-pointer"
-													>
-														<Star class="w-3 h-3 { img.isPrimary ? 'fill-current' : '' }" />
-													</button>
-													<button
-														type="button"
-														disabled={ idx === sortedImages.length - 1 }
-														onclick={ () => handleMoveLiveVariantImage( variant, img, 1 ) }
-														class="text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-													>
-														<ChevronRight class="w-3 h-3" />
-													</button>
-												</div>
-												<button
-													type="button"
-													onclick={ () => onUnlinkLiveVariantImg( variant.id, img.id ) }
-													class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-												>
-													<X class="w-2.5 h-2.5" />
-												</button>
-											</div>
-										{/each}
-
-										<button
-											type="button"
-											onclick={ () => { activeVariantPhotoPickerId = activeVariantPhotoPickerId === variant.id ? null : variant.id; } }
-											class="h-18 px-3 rounded-xl border border-dashed border-border hover:border-rose-500/50 hover:bg-rose-500/5 text-secondary hover:text-rose-500 text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-										>
-											<ImagePlus class="w-3.5 h-3.5" />
-											<span>Pool</span>
-										</button>
-									</div>
-
-									{#if ( activeVariantPhotoPickerId === variant.id )}
-										<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
-											<div class="flex items-center justify-between">
-												<span class="text-[11px] font-bold text-gold-500">
-													Fotos del pool para { group.colorName } ({ variant.size?.name || 'Único' })
+									{#if ( isCustomExpanded )}
+										<div class="p-3.5 rounded-2xl bg-linear-to-br from-rose-500/[0.05] via-subtle/70 to-gold-500/[0.04] border border-rose-400/25 space-y-2.5">
+											<div class="flex flex-wrap items-center justify-between gap-2">
+												<span class="text-xs font-semibold text-rose-600 dark:text-rose-300">
+													Fotos personalizadas para { group.colorName } ({ variant.size?.name || 'Único' })
 												</span>
-												<button
-													type="button"
-													onclick={ () => { activeVariantPhotoPickerId = null; } }
-													class="text-secondary hover:text-primary cursor-pointer"
-												>
-													<X class="w-3.5 h-3.5" />
-												</button>
+												{#if ( isCustom )}
+													<button
+														type="button"
+														onclick={ () => restoreLiveVariantToColor( group, variant.id ) }
+														class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-elevated border border-border hover:border-gold-500/50 text-[11px] font-semibold text-secondary hover:text-gold-500 transition-colors cursor-pointer"
+													>
+														<RotateCcw class="w-3 h-3" />
+														<span>Restaurar fotos del color</span>
+													</button>
+												{/if}
 											</div>
 
-											{#if ( poolPhotos.length === 0 )}
-												<p class="text-xs text-secondary">No hay fotos en el pool. Sube fotos primero en la sección superior Pool de Imágenes.</p>
-											{:else}
-												<div class="flex flex-wrap gap-2">
-													{#each poolPhotos as photo ( photo.key )}
-														{@const isLinked = sortedImages.some( ( img: VariantImageResponse ): boolean => img.id === photo.key )}
-														<button
-															type="button"
-															onclick={ () => isLinked ? onUnlinkLiveVariantImg( variant.id, photo.key ) : onLinkLiveVariantImg( variant.id, photo.key, sortedImages.length === 0, sortedImages.length ) }
-															class="relative w-14 h-18 rounded-xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
+											<div class="flex flex-wrap items-stretch gap-3">
+												{#each sortedImages as img, idx ( img.id )}
+													{@const resolvedUrl = resolveProductImageUrl( img.url, productSlug )}
+													{@const resolvedAlt = img.altText || group.colorName}
+													{@const isDraggingThis = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === varDragKey && photoDrag.imageKey === img.id )}
+													{@const isDropTarget = Boolean( photoDrag?.hasMoved && photoDrag.targetKey === varDragKey && photoDrag.overIdx === idx && photoDrag.fromIdx !== idx )}
+													<div
+														data-photo-drag-variant={ varDragKey }
+														data-photo-drag-index={ idx }
+														class="w-28 sm:w-32 rounded-2xl overflow-hidden border bg-elevated flex flex-col transition-all { isDraggingThis ? 'opacity-35 scale-95 border-dashed border-rose-500/70' : isDropTarget ? 'border-rose-500 ring-2 ring-rose-500 scale-[1.03]' : img.isPrimary ? 'border-gold-500 ring-2 ring-gold-500/35' : 'border-border' }"
+													>
+														<div
+															role="presentation"
+															onpointerdown={ ( e: PointerEvent ) => startPhotoDrag( e, {
+																mode       : 'live-variant',
+																targetKey  : varDragKey,
+																variantKey : variant.id,
+																imageKey   : img.id,
+																idx,
+																previewUrl : resolvedUrl,
+																previewAlt : resolvedAlt,
+																fromHandle : false,
+															}) }
+															class="relative w-full aspect-3/4 overflow-hidden bg-subtle select-none sm:cursor-grab sm:active:cursor-grabbing"
 														>
-															<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
-															{#if ( isLinked )}
-																<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center">
-																	<Check class="w-2.5 h-2.5" />
+															<img
+																src={ resolvedUrl }
+																alt={ resolvedAlt }
+																class="w-full h-full object-cover"
+																draggable="false"
+															/>
+															<button
+																type="button"
+																onpointerdown={ ( e: PointerEvent ) => {
+																	e.stopPropagation();
+																	startPhotoDrag( e, {
+																		mode       : 'live-variant',
+																		targetKey  : varDragKey,
+																		variantKey : variant.id,
+																		imageKey   : img.id,
+																		idx,
+																		previewUrl : resolvedUrl,
+																		previewAlt : resolvedAlt,
+																		fromHandle : true,
+																	});
+																} }
+																class="absolute top-1.5 left-1.5 px-2 py-1 min-h-7 rounded-full bg-black/80 hover:bg-rose-500/90 text-white text-[10px] font-bold inline-flex items-center gap-1 touch-none select-none cursor-grab active:cursor-grabbing transition-colors"
+																aria-label="Arrastrar para reordenar"
+															>
+																<GripVertical class="w-3.5 h-3.5" />
+																<span>#{ idx + 1 }</span>
+															</button>
+															<button
+																type="button"
+																onclick={ () => {
+																	markVariantCustomized( variant.id );
+																	void onUnlinkLiveVariantImg( variant.id, img.id );
+																} }
+																class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+																aria-label="Quitar foto"
+															>
+																<X class="w-3.5 h-3.5" />
+															</button>
+															{#if ( img.isPrimary )}
+																<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-500 text-black text-[10px] font-bold">
+																	Principal
 																</span>
 															{/if}
+														</div>
+														<div class="grid grid-cols-3 divide-x divide-border border-t border-border bg-subtle">
+															<button
+																type="button"
+																disabled={ idx === 0 }
+																onclick={ () => {
+																	markVariantCustomized( variant.id );
+																	void handleMoveLiveVariantImage( variant, img, -1 );
+																} }
+																class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+																aria-label="Mover a la izquierda"
+															>
+																<ChevronLeft class="w-4 h-4" />
+															</button>
+															<button
+																type="button"
+																onclick={ () => {
+																	markVariantCustomized( variant.id );
+																	void onUpdateLiveVariantImg( variant.id, img.id, { isPrimary: true } );
+																} }
+																class="h-9 flex items-center justify-center transition-colors cursor-pointer { img.isPrimary ? 'bg-gold-500/15 text-gold-500' : 'text-secondary hover:text-gold-500 hover:bg-elevated' }"
+																aria-label="Marcar como principal"
+															>
+																<Star class="w-4 h-4 { img.isPrimary ? 'fill-current' : '' }" />
+															</button>
+															<button
+																type="button"
+																disabled={ idx === sortedImages.length - 1 }
+																onclick={ () => {
+																	markVariantCustomized( variant.id );
+																	void handleMoveLiveVariantImage( variant, img, 1 );
+																} }
+																class="h-9 flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+																aria-label="Mover a la derecha"
+															>
+																<ChevronRight class="w-4 h-4" />
+															</button>
+														</div>
+													</div>
+												{/each}
+
+												<button
+													type="button"
+													onclick={ () => { activeVariantPhotoPickerId = activeVariantPhotoPickerId === variant.id ? null : variant.id; } }
+													class="w-28 sm:w-32 min-h-40 rounded-2xl border-2 border-dashed border-rose-400/45 bg-rose-500/[0.04] hover:border-gold-500 hover:bg-gold-500/10 text-rose-500 dark:text-rose-400 hover:text-gold-600 dark:hover:text-gold-400 text-xs font-semibold flex flex-col items-center justify-center gap-2 transition-all cursor-pointer"
+												>
+													<ImagePlus class="w-5 h-5" />
+													<span>Pool</span>
+												</button>
+											</div>
+
+											{#if ( activeVariantPhotoPickerId === variant.id )}
+												<div class="p-3 rounded-2xl bg-elevated/80 border border-border space-y-2">
+													<div class="flex items-center justify-between">
+														<span class="text-[11px] font-bold text-gold-500">
+															Fotos del pool para { group.colorName } ({ variant.size?.name || 'Único' })
+														</span>
+														<button
+															type="button"
+															onclick={ () => { activeVariantPhotoPickerId = null; } }
+															class="text-secondary hover:text-primary cursor-pointer"
+														>
+															<X class="w-3.5 h-3.5" />
 														</button>
-													{/each}
+													</div>
+
+													{#if ( poolPhotos.length === 0 )}
+														<p class="text-xs text-secondary">No hay fotos en el pool. Sube fotos primero en la sección superior Pool de Imágenes.</p>
+													{:else}
+														<div class="flex flex-wrap gap-2.5">
+															{#each poolPhotos as photo ( photo.key )}
+																{@const isLinked = sortedImages.some( ( img: VariantImageResponse ): boolean => img.id === photo.key )}
+																<button
+																	type="button"
+																	onclick={ () => {
+																		markVariantCustomized( variant.id );
+																		if ( isLinked ) {
+																			void onUnlinkLiveVariantImg( variant.id, photo.key );
+																		} else {
+																			void onLinkLiveVariantImg( variant.id, photo.key, sortedImages.length === 0, sortedImages.length );
+																		}
+																	} }
+																	class="relative w-20 h-24 rounded-2xl overflow-hidden border-2 cursor-pointer transition-all { isLinked ? 'border-rose-500' : 'border-border opacity-60 hover:opacity-100' }"
+																>
+																	<img src={ photo.url } alt={ photo.altText } class="w-full h-full object-cover" />
+																	{#if ( isLinked )}
+																		<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+																			<Check class="w-3 h-3" />
+																		</span>
+																	{/if}
+																</button>
+															{/each}
+														</div>
+													{/if}
 												</div>
 											{/if}
 										</div>
@@ -1613,9 +2403,9 @@
 								</div>
 							{/each}
 						</div>
-					</div>
+					</AccordionItem>
 				{/each}
-			</div>
+			</Accordion>
 		{/if}
 	</div>
 </div>
@@ -1637,3 +2427,17 @@
 	onSubmit={ handleSubmitSizeModal }
 	onClose={ () => { isSizeModalOpen = false; editingSizeObj = null; } }
 />
+
+{#if ( photoDrag && photoDrag.hasMoved )}
+	<div
+		class="fixed pointer-events-none z-50 rounded-2xl overflow-hidden border-2 border-rose-500 shadow-2xl ring-4 ring-rose-500/20 bg-elevated opacity-95 rotate-2 scale-105"
+		style="left: { photoDrag.currentX - photoDrag.offsetX }px; top: { photoDrag.currentY - photoDrag.offsetY }px; width: { photoDrag.cardWidth }px; height: { photoDrag.cardHeight }px;"
+	>
+		<div class="relative w-full h-full">
+			<img src={ photoDrag.previewUrl } alt={ photoDrag.previewAlt } class="w-full h-full object-cover" draggable="false" />
+			<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-xs font-bold shadow">
+				#{ photoDrag.overIdx + 1 }
+			</span>
+		</div>
+	</div>
+{/if}
