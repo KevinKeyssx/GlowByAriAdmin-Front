@@ -20,7 +20,6 @@
 
 
 	let errorMessage    = $state<string | null>( null );
-	let emailInput      = $state<string>( '' );
 
 
     const googleLoginMutation = createMutation( () => ({
@@ -38,14 +37,14 @@
 	}) );
 
 	const verifyAdminMutation = createMutation( () => ({
-		mutationFn : async ( email: string ): Promise<LoginAdminResponse> => {
-			return await loginAdminBackend( email );
+		mutationFn : async (): Promise<LoginAdminResponse> => {
+			return await loginAdminBackend();
 		},
 		onSuccess : async ( result: LoginAdminResponse ): Promise<void> => {
 			if ( result.authorized && result.user && result.user.role?.toUpperCase() !== 'CUSTOMER' ) {
 				authStore.setUser( result.user );
 				toast.success( `Bienvenido, ${ result.user.name }` );
-				await goto( '/dashboard' );
+				await goto( '/dashboard', { invalidateAll : true } );
 			} else {
 				throw new Error( 'No autorizado como administrador' );
 			}
@@ -63,16 +62,13 @@
 
 	// Auto check session when mounting / returning from Google OAuth
 	onMount( async (): Promise<void> => {
-		if ( authStore.isAuthenticated ) {
-			await goto( '/dashboard' );
-			return;
-		}
-
 		try {
 			const session = await authClient.getSession();
 			if ( session?.data?.user?.email ) {
 				errorMessage = null;
-				verifyAdminMutation.mutate( session.data.user.email );
+				verifyAdminMutation.mutate();
+			} else {
+				authStore.clear();
 			}
 		} catch ( error: unknown ) {
 			console.error( 'Error al verificar sesión inicial:', error );
@@ -82,17 +78,6 @@
 	const handleGoogleLogin = (): void => {
 		errorMessage = null;
 		googleLoginMutation.mutate();
-	};
-
-	const handleDirectLogin = ( e: SubmitEvent ): void => {
-		e.preventDefault();
-		if ( !emailInput.trim() ) {
-			toast.error( 'Ingresa un correo electrónico' );
-			return;
-		}
-
-		errorMessage = null;
-		verifyAdminMutation.mutate( emailInput.trim() );
 	};
 </script>
 
@@ -127,7 +112,7 @@
 							<Sparkles class="w-6 h-6" />
 						</span>
 					</div>
-					<h1 class="font-display font-bold text-2xl sm:text-3xl text-gold-500 glow-gold-text tracking-tight">
+					<h1 class="font-display font-normal leading-snug text-2xl sm:text-3xl text-gold-500 glow-gold-text">
 						Panel Administrativo
 					</h1>
 					<p class="text-xs sm:text-sm text-secondary leading-relaxed">
