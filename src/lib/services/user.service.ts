@@ -43,14 +43,10 @@ export const getUsers = async ( params?: GetUsersParams ): Promise<User[]> => {
 	return await res.json();
 };
 
-export const createUser = async ( dto: CreateUserDto, requesterId?: string ): Promise<User> => {
+export const createUser = async ( dto: CreateUserDto, _requesterId?: string ): Promise<User> => {
 	const headers: Record<string, string> = {
 		'Content-Type' : 'application/json',
 	};
-
-	if ( requesterId ) {
-		headers[ 'x-requester-id' ] = requesterId;
-	}
 
 	const res: Response = await fetch( `${ clientEnv.PUBLIC_API_BASE }/${ INTERNAL_ENDPOINT.USERS.CREATE }`, {
 		method : 'POST',
@@ -67,17 +63,13 @@ export const createUser = async ( dto: CreateUserDto, requesterId?: string ): Pr
 };
 
 export const updateUser = async (
-	id          : string,
-	dto         : UpdateUserDto,
-	requesterId : string | undefined
+	id           : string,
+	dto          : UpdateUserDto,
+	_requesterId : string | undefined
 ): Promise<User> => {
 	const headers: Record<string, string> = {
 		'Content-Type' : 'application/json',
 	};
-
-	if ( requesterId ) {
-		headers[ 'x-requester-id' ] = requesterId;
-	}
 
 	const res: Response = await fetch( `${ clientEnv.PUBLIC_API_BASE }/${ INTERNAL_ENDPOINT.USERS.UPDATE( id ) }`, {
 		method : 'PATCH',
@@ -93,16 +85,9 @@ export const updateUser = async (
 	return await res.json();
 };
 
-export const deleteUser = async ( id: string, requesterId?: string ): Promise<void> => {
-	const headers: Record<string, string> = {};
-
-	if ( requesterId ) {
-		headers[ 'x-requester-id' ] = requesterId;
-	}
-
+export const deleteUser = async ( id: string, _requesterId?: string ): Promise<void> => {
 	const res: Response = await fetch( `${ clientEnv.PUBLIC_API_BASE }/${ INTERNAL_ENDPOINT.USERS.DELETE( id ) }`, {
 		method : 'DELETE',
-		headers,
 	});
 
 	if ( !res.ok ) {
