@@ -1,33 +1,43 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadExcelSheet } from '$lib/utils/export-excel';
 import type { BrandWithCounts } from '$lib/types/brand';
 
-export const exportBrandsClientSideExcel = (
+export const exportBrandsClientSideExcel = async (
 	brands   : BrandWithCounts[],
 	filename : string = 'marcas-en-pantalla.xlsx'
-): void => {
-	const rows = brands.map( ( b: BrandWithCounts ) => {
-		return {
-			'ID / Slug'          : b.slug,
-			'Nombre Marca'       : b.name,
-			'Estado'             : b.isActive ? 'Activo' : 'Inactivo',
-			'Prendas Vinculadas' : b._count?.products ?? 0,
-			'Descripción'        : b.description || '-',
-			'Fecha Registro'     : new Date( b.createdAt ).toLocaleDateString( 'es-CL' ),
-		};
-	});
+): Promise<void> => {
+	const rows: Record<string, string | number>[] = brands.map( ( b: BrandWithCounts ) => ({
+		slug        : b.slug,
+		name        : b.name,
+		status      : b.isActive ? 'Activo' : 'Inactivo',
+		products    : b._count?.products ?? 0,
+		description : b.description || '-',
+		createdAt   : new Date( b.createdAt ).toLocaleDateString( 'es-CL' ),
+	}) );
 
-	const worksheet = XLSX.utils.json_to_sheet( rows );
-	const workbook = XLSX.utils.book_new();
-	XLSX.utils.book_append_sheet( workbook, worksheet, 'Marcas' );
-	XLSX.writeFile( workbook, filename );
+	await downloadExcelSheet(
+		'Marcas',
+		[
+			{ header : 'ID / Slug',          key : 'slug',        width : 24 },
+			{ header : 'Nombre Marca',       key : 'name',        width : 26 },
+			{ header : 'Estado',             key : 'status',      width : 12 },
+			{ header : 'Prendas Vinculadas', key : 'products',    width : 18 },
+			{ header : 'Descripción',        key : 'description', width : 40 },
+			{ header : 'Fecha Registro',     key : 'createdAt',   width : 15 },
+		],
+		rows,
+		filename
+	);
 };
 
-export const exportBrandsClientSidePdf = (
+export const exportBrandsClientSidePdf = async (
 	brands   : BrandWithCounts[],
 	filename : string = 'marcas-en-pantalla.pdf'
-): void => {
+): Promise<void> => {
+	const [ { default : jsPDF }, { default : autoTable } ] = await Promise.all([
+		import( 'jspdf' ),
+		import( 'jspdf-autotable' ),
+	]);
+
 	const doc = new jsPDF({
 		orientation : 'landscape',
 		unit        : 'pt',
@@ -82,12 +92,12 @@ export const exportBrandsClientSidePdf = (
 			fillColor : [ 249, 250, 251 ],
 		},
 		columnStyles : {
-			0 : { cellWidth: 140, fontStyle: 'bold' },
-			1 : { cellWidth: 120 },
-			2 : { cellWidth: 70, halign: 'center' },
-			3 : { cellWidth: 70, halign: 'center' },
-			4 : { cellWidth: 260 },
-			5 : { cellWidth: 100, halign: 'center' },
+			0 : { cellWidth : 140, fontStyle : 'bold' },
+			1 : { cellWidth : 120 },
+			2 : { cellWidth : 70, halign : 'center' },
+			3 : { cellWidth : 70, halign : 'center' },
+			4 : { cellWidth : 260 },
+			5 : { cellWidth : 100, halign : 'center' },
 		},
 	});
 
