@@ -75,6 +75,23 @@ export interface CreateProductFormPayload {
 	files : File[];
 }
 
+export interface UpdateVariantImageItemPayload {
+	imageId   : string;
+	position  : number;
+	isPrimary : boolean;
+}
+
+export interface UpdateProductVariantPayload {
+	id?            : string;
+	sku            : string;
+	sizeId         : string;
+	colorId        : string;
+	stock          : number;
+	price?         : number | null;
+	discountPrice? : number | null;
+	images?        : UpdateVariantImageItemPayload[];
+}
+
 export interface UpdateProductDto {
 	name?               : string;
 	description?        : string;
@@ -88,6 +105,7 @@ export interface UpdateProductDto {
 	isFeatured?         : boolean;
 	isActive?           : boolean;
 	attributeOptionIds? : string[];
+	variants?           : UpdateProductVariantPayload[];
 }
 
 export interface CreateExistingVariantImagePayload {
