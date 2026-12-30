@@ -4,7 +4,7 @@ import { getRequestEvent } from '$app/server';
 import { serverEnv } from '$lib/config/server-env';
 
 export const auth = betterAuth({
-	baseURL         : 'http://localhost:5174',
+	baseURL         : serverEnv.PUBLIC_APP_URL,
 	secret          : serverEnv.BETTER_AUTH_SECRET,
 	socialProviders : {
 		google : {
