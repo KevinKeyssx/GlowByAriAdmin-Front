@@ -1,13 +1,11 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadExcelSheet } from '$lib/utils/export-excel';
 import type { ProductWithRelations } from '$lib/types/product';
 
-export const exportProductsClientSideExcel = (
+export const exportProductsClientSideExcel = async (
 	products : ProductWithRelations[],
 	filename : string = 'productos-en-pantalla.xlsx'
-): void => {
-	const rows = products.map( ( p: ProductWithRelations ) => {
+): Promise<void> => {
+	const rows: Record<string, string | number>[] = products.map( ( p: ProductWithRelations ) => {
 		const stockTotal: number = ( p.variants || [] ).reduce(
 			( sum: number, v ): number => sum + ( Number( v.stock ) || 0 ),
 			0
@@ -20,32 +18,53 @@ export const exportProductsClientSideExcel = (
 		).join( ', ' ) || '-';
 
 		return {
-			'ID / Slug'          : p.slug,
-			'Nombre Prenda'      : p.name,
-			'Género'             : p.gender,
-			'Categoría'          : p.category?.name || 'N/A',
-			'Subcategoría'       : p.subcategory?.name || 'N/A',
-			'Marca'              : p.brand?.name || 'N/A',
-			'Precio Base'        : `$${ Number( p.basePrice ).toLocaleString( 'es-CL' ) }`,
-			'Precio Oferta'      : p.discountPrice ? `$${ Number( p.discountPrice ).toLocaleString( 'es-CL' ) }` : '-',
-			'Stock Total'        : stockTotal,
-			'Tallas Disponibles' : sizes,
-			'Colores'            : colors,
-			'Estado'             : p.isActive ? 'Activo' : 'Inactivo',
-			'Fecha Registro'     : new Date( p.createdAt ).toLocaleDateString( 'es-CL' ),
+			slug          : p.slug,
+			name          : p.name,
+			gender        : p.gender,
+			category      : p.category?.name || 'N/A',
+			subcategory   : p.subcategory?.name || 'N/A',
+			brand         : p.brand?.name || 'N/A',
+			basePrice     : `$${ Number( p.basePrice ).toLocaleString( 'es-CL' ) }`,
+			discountPrice : p.discountPrice ? `$${ Number( p.discountPrice ).toLocaleString( 'es-CL' ) }` : '-',
+			stockTotal,
+			sizes,
+			colors,
+			status        : p.isActive ? 'Activo' : 'Inactivo',
+			createdAt     : new Date( p.createdAt ).toLocaleDateString( 'es-CL' ),
 		};
 	});
 
-	const worksheet = XLSX.utils.json_to_sheet( rows );
-	const workbook = XLSX.utils.book_new();
-	XLSX.utils.book_append_sheet( workbook, worksheet, 'Productos' );
-	XLSX.writeFile( workbook, filename );
+	await downloadExcelSheet(
+		'Productos',
+		[
+			{ header : 'ID / Slug',          key : 'slug',          width : 26 },
+			{ header : 'Nombre Prenda',      key : 'name',          width : 30 },
+			{ header : 'Género',             key : 'gender',        width : 12 },
+			{ header : 'Categoría',          key : 'category',      width : 18 },
+			{ header : 'Subcategoría',       key : 'subcategory',   width : 18 },
+			{ header : 'Marca',              key : 'brand',         width : 18 },
+			{ header : 'Precio Base',        key : 'basePrice',     width : 14 },
+			{ header : 'Precio Oferta',      key : 'discountPrice', width : 14 },
+			{ header : 'Stock Total',        key : 'stockTotal',    width : 12 },
+			{ header : 'Tallas Disponibles', key : 'sizes',         width : 18 },
+			{ header : 'Colores',            key : 'colors',        width : 20 },
+			{ header : 'Estado',             key : 'status',        width : 12 },
+			{ header : 'Fecha Registro',     key : 'createdAt',     width : 15 },
+		],
+		rows,
+		filename
+	);
 };
 
-export const exportProductsClientSidePdf = (
+export const exportProductsClientSidePdf = async (
 	products : ProductWithRelations[],
 	filename : string = 'productos-en-pantalla.pdf'
-): void => {
+): Promise<void> => {
+	const [ { default : jsPDF }, { default : autoTable } ] = await Promise.all([
+		import( 'jspdf' ),
+		import( 'jspdf-autotable' ),
+	]);
+
 	const doc = new jsPDF({
 		orientation : 'landscape',
 		unit        : 'pt',
@@ -120,7 +139,7 @@ export const exportProductsClientSidePdf = (
 		alternateRowStyles : {
 			fillColor : [ 249, 250, 251 ],
 		},
-		margin             : { left: 20, right: 20 },
+		margin             : { left : 20, right : 20 },
 	});
 
 	doc.save( filename );
