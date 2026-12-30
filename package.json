@@ -1,6 +1,6 @@
 {
-	"name": "glow-by-ari-admin-front",
-	"version": "0.0.1",
+	"name": "glowbyari-admin-front",
+	"version": "0.0.2",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -31,13 +31,19 @@
 	"dependencies": {
 		"@lucide/svelte": "^1.72.0",
 		"@tanstack/svelte-query": "^6.4.1",
+		"@tiptap/core": "^3.35.3",
+		"@tiptap/extension-link": "^3.35.3",
+		"@tiptap/extension-placeholder": "^3.35.3",
+		"@tiptap/extension-table": "^3.35.3",
+		"@tiptap/pm": "^3.35.3",
+		"@tiptap/starter-kit": "^3.35.3",
 		"better-auth": "^1.1.15",
 		"bits-ui": "^2.21.0",
 		"clsx": "^2.1.1",
+		"exceljs": "^4.4.0",
 		"jspdf": "^4.2.1",
 		"jspdf-autotable": "^5.0.9",
 		"svelte-5-french-toast": "^2.0.6",
-		"xlsx": "^0.18.5",
 		"zod": "^4.6.7"
 	}
 }
