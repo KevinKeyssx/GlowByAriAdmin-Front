@@ -13,7 +13,8 @@ if ( typeof process.loadEnvFile === 'function' ) {
 }
 
 export default defineConfig({
-	plugins : [
+	envPrefix : [ 'VITE_', 'PUBLIC_' ],
+	plugins   : [
 		tailwindcss(),
 		sveltekit({
 			adapter : adapter(),
