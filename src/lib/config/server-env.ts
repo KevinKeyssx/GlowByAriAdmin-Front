@@ -13,10 +13,10 @@ const DEFAULT_BETTER_AUTH_SECRET: string = 'fashion_glow_better_auth_secret_chan
 const MIN_PROD_SECRET_LENGTH: number     = 32;
 
 const serverEnvSchema = z.object({
-	BACKEND_API_URL      : z.string().url( 'BACKEND_API_URL debe ser una URL válida' ).default( 'http://localhost:3000/api/v1' ),
-	PUBLIC_APP_URL       : z.string().url( 'PUBLIC_APP_URL debe ser una URL válida' ).default( 'http://localhost:5174' ),
-	X_SECRET             : z.string().min( 1, 'X_SECRET es requerida' ).default( DEFAULT_X_SECRET ),
-	BETTER_AUTH_SECRET   : z.string().min( 1, 'BETTER_AUTH_SECRET es requerida' ).default( DEFAULT_BETTER_AUTH_SECRET ),
+	BACKEND_API_URL      : z.string().url( 'BACKEND_API_URL es obligatoria y debe ser una URL válida' ),
+	PUBLIC_APP_URL       : z.string().url( 'PUBLIC_APP_URL es obligatoria y debe ser una URL válida' ),
+	X_SECRET             : z.string().min( 1, 'X_SECRET es requerida' ),
+	BETTER_AUTH_SECRET   : z.string().min( 1, 'BETTER_AUTH_SECRET es requerida' ),
 	GOOGLE_CLIENT_ID     : z.string().min( 1, 'GOOGLE_CLIENT_ID es requerida' ),
 	GOOGLE_CLIENT_SECRET : z.string().min( 1, 'GOOGLE_CLIENT_SECRET es requerida' ),
 	IS_DEV               : z.boolean().default( true ),
